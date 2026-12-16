@@ -222,24 +222,25 @@ public sealed partial class MainViewModel : ViewModelBase
             }
 
             var query = JsonNode.Parse(serialized);
-            var filters = query?["query"]?["filters"] as JsonObject;
-            if (filters is null)
+            var queryData = query?["query"] as JsonObject;
+            if (queryData is null)
             {
                 return;
             }
 
-            if (filters["trade_filters"] is not JsonObject tradeFilters)
+            queryData.Remove("name");
+            queryData.Remove("term");
+            queryData.Remove("stats");
+            queryData["filters"] = new JsonObject
             {
-                tradeFilters = new JsonObject();
-                filters["trade_filters"] = tradeFilters;
-            }
-            if (tradeFilters["filters"] is not JsonObject tradeFilterValues)
-            {
-                tradeFilterValues = new JsonObject();
-                tradeFilters["filters"] = tradeFilterValues;
-            }
-
-            tradeFilterValues["account"] = account;
+                ["trade_filters"] = new JsonObject
+                {
+                    ["filters"] = new JsonObject
+                    {
+                        ["account"] = account
+                    }
+                }
+            };
             var json = JsonSerializer.SerializeToUtf8Bytes(query);
             var result = await _net.SendHTTPBytes(json, Strings.Api.Trade + league, Client.Trade);
             if (result.Length > 0)
