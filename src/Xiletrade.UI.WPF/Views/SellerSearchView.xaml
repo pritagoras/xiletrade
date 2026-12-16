@@ -1,0 +1,28 @@
+<view:ViewBase x:Class="Xiletrade.UI.WPF.Views.SellerSearchView"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:view="clr-namespace:Xiletrade.UI.WPF.Views"
+        xmlns:uc="clr-namespace:Xiletrade.UI.WPF.UserControls.Main"
+        mc:Ignorable="d" Title="Seller listings" Width="545" Height="430"
+        MinWidth="545" MinHeight="300" ResizeMode="CanResize" WindowStyle="None"
+        WindowStartupLocation="CenterOwner" Topmost="True"
+        FontFamily="Malgun Gothic" FontSize="12"
+        Foreground="{StaticResource ForegroundBrush}" Background="Transparent"
+        AllowsTransparency="True" Opacity="1">
+    <Border Background="{StaticResource Gradient}" BorderBrush="{StaticResource WindowBorderBrush}" BorderThickness="2" CornerRadius="3" Padding="12">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <DockPanel Grid.Row="0" LastChildFill="True" Margin="0,0,0,8">
+                <Button DockPanel.Dock="Right" Content="✕" Width="28" Height="24" Click="Close_Click"/>
+                <TextBlock Text="{Binding Header}" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+            <TextBlock Grid.Row="1" Text="{Binding Result.Detail.Total}" Foreground="{StaticResource GrayForegoundBrush}" Margin="0,0,0,8"/>
+            <uc:ResultList Grid.Row="2"/>
+        </Grid>
+    </Border>
+</view:ViewBase>
