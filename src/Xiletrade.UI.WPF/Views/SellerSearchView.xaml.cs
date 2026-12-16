@@ -1,6 +1,8 @@
 using System;
 using System.Windows;
 using System.Windows.Input;
+using Microsoft.Extensions.DependencyInjection;
+using Xiletrade.Library.ViewModels.Main;
 using Xiletrade.Library.ViewModels.Main.Result;
 
 namespace Xiletrade.UI.WPF.Views;
@@ -10,7 +12,8 @@ public partial class SellerSearchView : ViewBase
     public SellerSearchView(ResultViewModel result, string account)
     {
         InitializeComponent();
-        DataContext = new SellerSearchWindowModel(result, account);
+        var main = App.Services.GetRequiredService<MainViewModel>();
+        DataContext = new SellerSearchWindowModel(result, account, main.OpenSellerSearchCommand);
         MouseLeftButtonDown += Window_DragMove;
         Closed += Window_Closed;
     }
@@ -35,8 +38,9 @@ public partial class SellerSearchView : ViewBase
     }
 }
 
-internal sealed class SellerSearchWindowModel(ResultViewModel result, string account)
+internal sealed class SellerSearchWindowModel(ResultViewModel result, string account, ICommand openSellerSearchCommand)
 {
     public ResultViewModel Result { get; } = result;
     public string Header { get; } = $"Listings from {account}";
+    public ICommand OpenSellerSearchCommand { get; } = openSellerSearchCommand;
 }
