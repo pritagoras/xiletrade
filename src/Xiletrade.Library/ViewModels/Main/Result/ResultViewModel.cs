@@ -295,7 +295,7 @@ public sealed partial class ResultViewModel(IMessageAdapterService message, INet
             + Resources.Resources.Main017_Results.ToLowerInvariant() : string.Empty;
     }
 
-    internal async Task SearchSellerAsync(string account)
+    public async Task SearchSellerAsync(string account)
     {
         if (string.IsNullOrWhiteSpace(account))
         {
@@ -346,7 +346,7 @@ public sealed partial class ResultViewModel(IMessageAdapterService message, INet
 
             using var cancellation = new CancellationTokenSource();
             var result = await _poeApi.RunPriceTask(this, pricingInfo, json, Strings.Api.Trade,
-                quickSelected: false, cancellation.Token);
+                quickSelected: false, token: cancellation.Token);
             RefreshResultBar(false, result);
         }
         catch (Exception ex)
