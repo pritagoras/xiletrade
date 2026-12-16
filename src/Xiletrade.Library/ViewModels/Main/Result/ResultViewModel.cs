@@ -4,6 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Http;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Threading;
 using System.Threading.Tasks;
 using Xiletrade.Library.Models.Poe.Contract;
 using Xiletrade.Library.Models.Poe.Domain;
@@ -290,6 +293,67 @@ public sealed partial class ResultViewModel(IMessageAdapterService message, INet
             /*&& !Quick.Total.Contain(Resources.Resources.Main011_PriceBase)*/ ?
             Resources.Resources.Main011_PriceBase + " " + (Data.StatDetail.Begin - (removed + unpriced)) + " "
             + Resources.Resources.Main017_Results.ToLowerInvariant() : string.Empty;
+    }
+
+    internal async Task SearchSellerAsync(string account)
+    {
+        if (string.IsNullOrWhiteSpace(account))
+        {
+            return;
+        }
+
+        ClearLists();
+        InitData();
+        FetchDetailIsEnabled = false;
+        Detail.Total = "Searching seller...";
+        Detail.LeftString = string.Empty;
+        Detail.RightString = string.Empty;
+
+        string league = _vm.Form.League[_vm.Form.LeagueIndex];
+        string market = _vm.Form.Market[_vm.Form.MarketIndex];
+        byte[] serialized = _vm.GetSerialized(market, useSaleType: true);
+        if (serialized is not { Length: > 0 })
+        {
+            Detail.Total = "Unable to create search.";
+            return;
+        }
+
+        try
+        {
+            var query = JsonNode.Parse(serialized);
+            var filters = query?["query"]?["filters"] as JsonObject;
+            if (filters is null)
+            {
+                Detail.Total = "Unsupported search format.";
+                return;
+            }
+
+            if (filters["trade_filters"] is not JsonObject tradeFilters)
+            {
+                tradeFilters = new JsonObject();
+                filters["trade_filters"] = tradeFilters;
+            }
+            if (tradeFilters["filters"] is not JsonObject tradeFilterValues)
+            {
+                tradeFilterValues = new JsonObject();
+                tradeFilters["filters"] = tradeFilterValues;
+            }
+
+            tradeFilterValues["account"] = account;
+            var json = JsonSerializer.SerializeToUtf8Bytes(query);
+            var pricingInfo = new PricingInfo(json, league, market,
+                (int)_dm.Config.Options.SearchFetchDetail, hideSameUser: false);
+
+            using var cancellation = new CancellationTokenSource();
+            var result = await _poeApi.RunPriceTask(this, pricingInfo, json, Strings.Api.Trade,
+                quickSelected: false, cancellation.Token);
+            RefreshResultBar(false, result);
+        }
+        catch (Exception ex)
+        {
+            _message.Show(ex.GetFormated(), Resources.Resources.Error005_XUpdateResult, MessageStatus.Error);
+            Detail.Total = "Seller search failed.";
+        }
     }
 
     internal async Task<ResultBar> UpdateWithApi(PricingInfo pricingInfo)
