@@ -11,6 +11,17 @@
         FontFamily="Malgun Gothic" FontSize="12"
         Foreground="{StaticResource ForegroundBrush}" Background="Transparent"
         AllowsTransparency="True" Opacity="1">
+    <view:ViewBase.Resources>
+        <SolidColorBrush x:Key="BlackBrush" Color="{StaticResource BlackColor}"/>
+        <SolidColorBrush x:Key="DarkBackgroundBrush" Color="{StaticResource DarkBackgroundColor}"/>
+        <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{StaticResource WindowBackgroundColor}"/>
+        <SolidColorBrush x:Key="WindowBorderBrush" Color="{StaticResource WindowBorderColor}"/>
+        <LinearGradientBrush x:Key="Gradient" StartPoint="0.5,0" EndPoint="0.5,1">
+            <GradientStop Color="{StaticResource BlackColor}" Offset="0.0"/>
+            <GradientStop Color="{StaticResource BlackTwinColor}" Offset="0.5"/>
+            <GradientStop Color="{StaticResource BlackColor}" Offset="1.0"/>
+        </LinearGradientBrush>
+    </view:ViewBase.Resources>
     <Border Background="{StaticResource Gradient}" BorderBrush="{StaticResource WindowBorderBrush}" BorderThickness="2" CornerRadius="3" Padding="12">
         <Grid>
             <Grid.RowDefinitions>
