@@ -4,7 +4,11 @@ using CommunityToolkit.Mvvm.Messaging;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
+using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Xiletrade.Library.Models.Application.Configuration.DTO;
 using Xiletrade.Library.Models.Application.Configuration.DTO.Extension;
@@ -54,6 +58,13 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
 
     [ObservableProperty]
     private SuggestionSearchViewModel search;
+
+    /// <summary>PoE 2 trade URL pasted for importing its search criteria.</summary>
+    [ObservableProperty]
+    private string tradeUrl = string.Empty;
+
+    [ObservableProperty]
+    private string importStatus = string.Empty;
 
     /// <summary>Header, search presets, separator, then unidentified uniques.</summary>
     [ObservableProperty]
@@ -431,6 +442,153 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
             option.SetIndex(_vm.Form, 0);
         }
     }
+
+    [RelayCommand]
+    private void ImportTradeUrl(object commandParameter)
+    {
+        try
+        {
+            if (!IsPoe2)
+            {
+                _message.Show("La importación de búsquedas por URL solo está disponible para Path of Exile 2.",
+                    "Importar búsqueda", MessageStatus.Warning);
+                return;
+            }
+
+            if (!Uri.TryCreate(TradeUrl?.Trim(), UriKind.Absolute, out var uri)
+                || !uri.Host.Equals("www.pathofexile.com", StringComparison.OrdinalIgnoreCase)
+                || !uri.AbsolutePath.Contains("/trade2/search/poe2/", StringComparison.OrdinalIgnoreCase))
+            {
+                throw new FormatException("Pegá una URL válida de búsqueda del sitio oficial de comercio de PoE 2.");
+            }
+
+            var encoded = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
+            if (string.IsNullOrEmpty(encoded))
+                throw new FormatException("La URL no contiene los datos de búsqueda.");
+
+            encoded = encoded.Replace('-', '+').Replace('_', '/');
+            encoded = encoded.PadRight(encoded.Length + (4 - encoded.Length % 4) % 4, '=');
+            using var compressed = new MemoryStream(Convert.FromBase64String(encoded));
+            using var gzip = new GZipStream(compressed, CompressionMode.Decompress);
+            using var output = new MemoryStream();
+            gzip.CopyTo(output);
+
+            using var document = JsonDocument.Parse(output.ToArray());
+            var query = document.RootElement;
+            if (query.ValueKind != JsonValueKind.Object)
+                throw new FormatException("El contenido de la URL no tiene un formato de búsqueda válido.");
+
+            var importedGroups = new List<(StatGroup Type, JsonElement Group)>();
+            if (query.TryGetProperty("stats", out var stats) && stats.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var groupElement in stats.EnumerateArray())
+                {
+                    var typeName = groupElement.TryGetProperty("type", out var typeElement)
+                        ? typeElement.GetString() : "and";
+                    var type = typeName switch
+                    {
+                        "not" => StatGroup.Not,
+                        "count" => StatGroup.Count,
+                        _ => StatGroup.And
+                    };
+                    importedGroups.Add((type, groupElement));
+                }
+            }
+
+            _isApplying = true;
+            try
+            {
+                ClearFilters();
+                PresetIndex = 0;
+                SetLoadedPreset(null);
+                CategoryIndex = 0;
+                StatGroups.Clear();
+
+                if (query.TryGetProperty("term", out var term) && term.ValueKind == JsonValueKind.String)
+                    Search?.SetQuery(term.GetString());
+                else if (query.TryGetProperty("type", out var itemType) && itemType.ValueKind == JsonValueKind.String)
+                    Search?.SetQuery(itemType.GetString());
+                else
+                    Search?.SetQuery(string.Empty);
+
+                if (query.TryGetProperty("filters", out var filters)
+                    && filters.TryGetProperty("type_filters", out var typeFilters)
+                    && typeFilters.TryGetProperty("filters", out var typeValues))
+                {
+                    if (typeValues.TryGetProperty("category", out var category)
+                        && category.TryGetProperty("option", out var categoryOption))
+                        CategoryIndex = GetCategoryIndex(categoryOption.GetString());
+                    if (typeValues.TryGetProperty("rarity", out var rarity)
+                        && rarity.TryGetProperty("option", out var rarityOption))
+                    {
+                        var rarityIndex = GetRarityIndex(rarityOption.GetString());
+                        if (rarityIndex >= 0) _vm.Form.Rarity.Index = rarityIndex;
+                    }
+                }
+
+                foreach (var (type, element) in importedGroups)
+                {
+                    var group = NewStatGroup(type);
+                    if (type is StatGroup.Count && element.TryGetProperty("value", out var countValue))
+                    {
+                        group.Min = ReadJsonValue(countValue, "min");
+                        group.Max = ReadJsonValue(countValue, "max");
+                    }
+                    if (element.TryGetProperty("disabled", out var groupDisabled)
+                        && groupDisabled.ValueKind == JsonValueKind.True)
+                        group.Enabled = false;
+
+                    if (element.TryGetProperty("filters", out var statFilters)
+                        && statFilters.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var statFilter in statFilters.EnumerateArray())
+                        {
+                            if (!statFilter.TryGetProperty("id", out var idElement))
+                                continue;
+                            var id = idElement.GetString();
+                            if (string.IsNullOrEmpty(id) || !TryGetFilterEntry(id, out var entry, out var kind))
+                                continue;
+
+                            var min = statFilter.TryGetProperty("value", out var value)
+                                ? ReadJsonValue(value, "min") : string.Empty;
+                            var max = statFilter.TryGetProperty("value", out value)
+                                ? ReadJsonValue(value, "max") : string.Empty;
+                            group.AddStat(entry.ID, entry.Text, kind, entry.Type, min, max);
+                            if (statFilter.TryGetProperty("disabled", out var disabled)
+                                && disabled.ValueKind == JsonValueKind.True)
+                                group.Filters[^1].Enabled = false;
+                        }
+                    }
+                    if (group.Filters.Count > 0 || type is StatGroup.And || type is StatGroup.Count)
+                        StatGroups.Add(group);
+                }
+
+                if (StatGroups.Count is 0)
+                    StatGroups.Add(NewStatGroup(StatGroup.And));
+            }
+            finally
+            {
+                _isApplying = false;
+            }
+
+            var statCount = StatGroups.Sum(x => x.Filters.Count);
+            ImportStatus = $"Búsqueda importada: {statCount} modificador(es). Revisá los filtros antes de buscar.";
+            ShowCriteria = true;
+            HasResults = false;
+            UpdateFilterSections();
+        }
+        catch (Exception ex)
+        {
+            ImportStatus = string.Empty;
+            _message.Show(ex.Message, "No se pudo importar la búsqueda", MessageStatus.Warning);
+        }
+    }
+
+    private static string ReadJsonValue(JsonElement element, string property)
+        => element.ValueKind == JsonValueKind.Object
+            && element.TryGetProperty(property, out var value)
+            && value.ValueKind is not JsonValueKind.Null and not JsonValueKind.Undefined
+                ? value.ToString() : string.Empty;
 
     [RelayCommand]
     private void CustomSearch(object commandParameter)
