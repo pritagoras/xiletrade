@@ -32,6 +32,7 @@ public sealed partial class ResultViewModel(IMessageAdapterService message, INet
     private string _bulkFormat;
     private string _shopFormat;
     private string _shopAccountFormat;
+    private bool _isSellerSearch;
     internal string BulkFormat { get { InitFormat(); return _bulkFormat; } }
     internal string ShopFormat { get { InitFormat(); return _shopFormat; } }
     internal string ShopAccountFormat { get { InitFormat(); return _shopAccountFormat; } }
@@ -105,7 +106,7 @@ public sealed partial class ResultViewModel(IMessageAdapterService message, INet
         ResultBar result = null;
         try
         {
-            result = await _poeApi.FetchResult(this, maxFetch: 20, market, sameUser, _vm.Form.Tab.QuickSelected, token); // maxFetch is set to 20 by default !
+            result = await _poeApi.FetchResult(this, maxFetch: 20, market, _isSellerSearch ? false : sameUser, _vm.Form.Tab.QuickSelected, token); // maxFetch is set to 20 by default !
         }
         catch (InvalidOperationException ex)
         {
@@ -302,6 +303,7 @@ public sealed partial class ResultViewModel(IMessageAdapterService message, INet
             return;
         }
 
+        _isSellerSearch = true;
         ClearLists();
         InitData();
         FetchDetailIsEnabled = false;
@@ -344,9 +346,8 @@ public sealed partial class ResultViewModel(IMessageAdapterService message, INet
             var pricingInfo = new PricingInfo(json, league, market,
                 (int)_dm.Config.Options.SearchFetchDetail, hideSameUser: false);
 
-            using var cancellation = new CancellationTokenSource();
             var result = await _poeApi.RunPriceTask(this, pricingInfo, json, Strings.Api.Trade,
-                quickSelected: false, token: cancellation.Token);
+                quickSelected: false, token: CancellationToken.None);
             RefreshResultBar(false, result);
         }
         catch (Exception ex)
