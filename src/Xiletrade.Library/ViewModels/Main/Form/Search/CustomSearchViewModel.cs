@@ -455,8 +455,10 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
                 return;
             }
 
-            if (!Uri.TryCreate(TradeUrl?.Trim(), UriKind.Absolute, out var uri)
-                || !uri.Host.Equals("www.pathofexile.com", StringComparison.OrdinalIgnoreCase)
+            if (string.IsNullOrWhiteSpace(TradeUrl) || TradeUrl.Length > 65536
+                || !Uri.TryCreate(TradeUrl.Trim(), UriKind.Absolute, out var uri)
+                || !(uri.Host.Equals("www.pathofexile.com", StringComparison.OrdinalIgnoreCase)
+                    || uri.Host.Equals("pathofexile.com", StringComparison.OrdinalIgnoreCase))
                 || !uri.AbsolutePath.Contains("/trade2/search/poe2/", StringComparison.OrdinalIgnoreCase))
             {
                 throw new FormatException("Pegá una URL válida de búsqueda del sitio oficial de comercio de PoE 2.");
@@ -486,7 +488,14 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
             using var compressed = new MemoryStream(Convert.FromBase64String(encoded));
             using var gzip = new GZipStream(compressed, CompressionMode.Decompress);
             using var output = new MemoryStream();
-            gzip.CopyTo(output);
+            var buffer = new byte[8192];
+            int read;
+            while ((read = gzip.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                if (output.Length + read > 1024 * 1024)
+                    throw new FormatException("La búsqueda importada supera el tamaño permitido.");
+                output.Write(buffer, 0, read);
+            }
 
             using var document = JsonDocument.Parse(output.ToArray());
             var query = document.RootElement;
@@ -494,6 +503,20 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
                 throw new FormatException("El contenido de la URL no tiene un formato de búsqueda válido.");
 
             var importedGroups = new List<(StatGroup Type, JsonElement Group)>();
+            if (query.TryGetProperty("status", out var status)
+                && status.TryGetProperty("option", out var statusOption))
+            {
+                var market = statusOption.GetString();
+                for (var i = 0; i < _form.Market.Count; i++)
+                {
+                    if (string.Equals(_form.Market[i], market, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _form.MarketIndex = i;
+                        break;
+                    }
+                }
+            }
+
             var ignoredStats = 0;
             var hasUnsupportedFilters = false;
             if (query.TryGetProperty("stats", out var stats) && stats.ValueKind == JsonValueKind.Array)
