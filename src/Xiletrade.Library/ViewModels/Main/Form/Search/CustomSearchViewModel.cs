@@ -479,6 +479,8 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
                 throw new FormatException("El contenido de la URL no tiene un formato de búsqueda válido.");
 
             var importedGroups = new List<(StatGroup Type, JsonElement Group)>();
+            var ignoredStats = 0;
+            var hasUnsupportedFilters = false;
             if (query.TryGetProperty("stats", out var stats) && stats.ValueKind == JsonValueKind.Array)
             {
                 foreach (var groupElement in stats.EnumerateArray())
@@ -511,19 +513,26 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
                 else
                     Search?.SetQuery(string.Empty);
 
-                if (query.TryGetProperty("filters", out var filters)
-                    && filters.TryGetProperty("type_filters", out var typeFilters)
-                    && typeFilters.TryGetProperty("filters", out var typeValues))
+                if (query.TryGetProperty("filters", out var filters))
                 {
-                    if (typeValues.TryGetProperty("category", out var category)
-                        && category.TryGetProperty("option", out var categoryOption))
-                        CategoryIndex = GetCategoryIndex(categoryOption.GetString());
-                    if (typeValues.TryGetProperty("rarity", out var rarity)
-                        && rarity.TryGetProperty("option", out var rarityOption))
+                    if (filters.TryGetProperty("type_filters", out var typeFilters)
+                        && typeFilters.TryGetProperty("filters", out var typeValues))
                     {
-                        var rarityIndex = GetRarityIndex(rarityOption.GetString());
-                        if (rarityIndex >= 0) _vm.Form.Rarity.Index = rarityIndex;
+                        if (typeValues.TryGetProperty("category", out var category)
+                            && category.TryGetProperty("option", out var categoryOption))
+                            CategoryIndex = GetCategoryIndex(categoryOption.GetString());
+                        if (typeValues.TryGetProperty("rarity", out var rarity)
+                            && rarity.TryGetProperty("option", out var rarityOption))
+                        {
+                            var rarityIndex = GetRarityIndex(rarityOption.GetString());
+                            if (rarityIndex >= 0) _vm.Form.Rarity.Index = rarityIndex;
+                        }
+                        ImportMinMax(typeValues, "ilvl", StatPanel.CommonItemLevel);
+                        ImportMinMax(typeValues, "quality", StatPanel.CommonQuality);
+                        hasUnsupportedFilters = typeValues.EnumerateObject().Any(x =>
+                            x.Name is not "category" and not "rarity" and not "ilvl" and not "quality");
                     }
+                    hasUnsupportedFilters |= filters.EnumerateObject().Any(x => x.Name is not "type_filters");
                 }
 
                 foreach (var (type, element) in importedGroups)
@@ -547,7 +556,10 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
                                 continue;
                             var id = idElement.GetString();
                             if (string.IsNullOrEmpty(id) || !TryGetFilterEntry(id, out var entry, out var kind))
+                            {
+                                ignoredStats++;
                                 continue;
+                            }
 
                             var min = statFilter.TryGetProperty("value", out var value)
                                 ? ReadJsonValue(value, "min") : string.Empty;
@@ -572,7 +584,9 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
             }
 
             var statCount = StatGroups.Sum(x => x.Filters.Count);
-            ImportStatus = $"Búsqueda importada: {statCount} modificador(es). Revisá los filtros antes de buscar.";
+            ImportStatus = $"Importada: {statCount} modificador(es)"
+                + (ignoredStats > 0 ? $"; {ignoredStats} no reconocidos" : string.Empty)
+                + (hasUnsupportedFilters ? "; algunos filtros no son editables y no se trasladaron" : string.Empty) + ".";
             ShowCriteria = true;
             HasResults = false;
             UpdateFilterSections();
@@ -582,6 +596,17 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
             ImportStatus = string.Empty;
             _message.Show(ex.Message, "No se pudo importar la búsqueda", MessageStatus.Warning);
         }
+    }
+
+    private void ImportMinMax(JsonElement filters, string key, StatPanel panel)
+    {
+        if (!filters.TryGetProperty(key, out var filter) || filter.ValueKind != JsonValueKind.Object)
+            return;
+        var target = MinMaxList.FirstOrDefault(x => x.Id == panel);
+        if (target is null)
+            return;
+        target.Min = ReadJsonValue(filter, "min");
+        target.Max = ReadJsonValue(filter, "max");
     }
 
     private static string ReadJsonValue(JsonElement element, string property)
