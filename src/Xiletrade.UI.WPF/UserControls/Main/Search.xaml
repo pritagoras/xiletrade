@@ -647,7 +647,7 @@
             </DockPanel>
 
             <!-- import an official Path of Exile 2 trade search URL -->
-            <DockPanel DataContext="{Binding Form.CustomSearch}" Margin="6,56,8,0" Height="22" VerticalAlignment="Top" LastChildFill="False">
+            <DockPanel DataContext="{Binding Form.CustomSearch}" Margin="6,130,8,0" Height="22" VerticalAlignment="Top" LastChildFill="False">
                 <TextBox Width="365" Height="22" VerticalContentAlignment="Center" FontSize="11" FontFamily="{StaticResource FontinSmallCaps}"
                          Style="{StaticResource tbTag}" Text="{Binding TradeUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                          Tag="Pegar URL de búsqueda de PoE 2"/>
@@ -858,7 +858,7 @@
 
             <!-- stat groups, as on the trade site : and (stat filters), not, count -->
             <!-- not focusable : a click outside the controls still moves the window -->
-            <ScrollViewer DataContext="{Binding Form.CustomSearch}" Margin="0,136,0,0" Height="265" VerticalAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+            <ScrollViewer DataContext="{Binding Form.CustomSearch}" Margin="0,158,0,0" Height="243" VerticalAlignment="Top" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
                 <StackPanel Margin="6,0,4,0">
                     <ItemsControl ItemsSource="{Binding StatGroups}">
                         <ItemsControl.ItemTemplate>
