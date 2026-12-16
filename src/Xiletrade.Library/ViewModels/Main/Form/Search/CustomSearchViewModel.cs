@@ -239,6 +239,7 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
         if (!_isApplying)
         {
             CanUpdatePreset = _loadedPreset is not null;
+            ImportStatus = string.Empty;
         }
     }
 
@@ -415,6 +416,8 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
     private void ResetCustomSearch(object commandParameter)
     {
         Search.SearchQuery = string.Empty;
+        TradeUrl = string.Empty;
+        ImportStatus = string.Empty;
 
         ClearFilters();
         StatGroups.Clear();
@@ -518,7 +521,7 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
             }
 
             var ignoredStats = 0;
-            var hasUnsupportedFilters = false;
+            var hasUnsupportedFilters = query.TryGetProperty("name", out _);
             if (query.TryGetProperty("stats", out var stats) && stats.ValueKind == JsonValueKind.Array)
             {
                 foreach (var groupElement in stats.EnumerateArray())
@@ -624,7 +627,7 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
             var statCount = StatGroups.Sum(x => x.Filters.Count);
             ImportStatus = $"Importada: {statCount} modificador(es)"
                 + (ignoredStats > 0 ? $"; {ignoredStats} no reconocidos" : string.Empty)
-                + (hasUnsupportedFilters ? "; algunos filtros no se trasladaron" : string.Empty)
+                + (hasUnsupportedFilters ? "; algunos criterios no se trasladaron" : string.Empty)
                 + (leagueUnavailable ? "; liga no encontrada en Xiletrade" : string.Empty) + ".";
             ShowCriteria = true;
             HasResults = false;
