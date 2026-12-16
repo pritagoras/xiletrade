@@ -480,6 +480,10 @@
                 <Button Margin="6,0,0,0" Style="{StaticResource IconActionButton}" Tag="{StaticResource StopIcon}" Foreground="{StaticResource LiveStopBrush}"
                         Command="{Binding StopLiveAllCommand}" ToolTip="{ext:Localization Main315_LiveStopAll}"/>
             </StackPanel>
+            <!-- live search of the link of the trade site copied in the clipboard -->
+            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Cursor="Hand" Focusable="False" Template="{StaticResource ColoredActionButton}"
+                    Background="{StaticResource TradeLiveBrush}" BorderBrush="{StaticResource TradeLiveBorderBrush}" Content="Pegar link"
+                    ToolTip="Copiá el link de una búsqueda de poe trade y tocá acá para abrirla en live search" Click="PasteLink_Click"/>
             <!-- new live search of the criteria, while the limit is not reached (the ones listening have their tab) -->
             <Button DockPanel.Dock="Right" Cursor="Hand" Focusable="False" Template="{StaticResource ColoredActionButton}"
                     Background="{StaticResource TradeLiveBrush}" BorderBrush="{StaticResource TradeLiveBorderBrush}" Content="{ext:Localization Main321_OpenLive}"

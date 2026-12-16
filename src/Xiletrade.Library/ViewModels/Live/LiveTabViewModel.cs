@@ -50,7 +50,7 @@ public sealed partial class LiveTabViewModel : ViewModelBase
     private AsyncObservableCollection<ResultListItemViewModel> results;
 
     /// <summary>Page of the live search on the trade site, null while it is not listening.</summary>
-    internal string Url { get; private set; }
+    public string Url { get; private set; }
 
     /// <param name="restore">Criteria given back to the custom search.</param>
     internal LiveTabViewModel(LiveSearchService live, int number, Action<LiveSearchCriteria> restore)

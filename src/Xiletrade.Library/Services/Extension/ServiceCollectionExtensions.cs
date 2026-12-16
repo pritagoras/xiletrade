@@ -65,6 +65,7 @@ public static class ServiceCollectionExtensions
             .AddSingleton<DataManagerService>()
             .AddSingleton<PoeApiService>()
             .AddSingleton<LiveSearchService>()
+            .AddSingleton<SellerService>()
             .AddSingleton<PoeNinjaService>()
             .AddSingleton<LocalizationService>()
             .AddSingleton<FeatureProvider>()

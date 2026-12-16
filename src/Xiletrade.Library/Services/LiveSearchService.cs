@@ -153,6 +153,45 @@ public sealed class LiveSearchService : IDisposable
             Notify(Resources.Resources.Main299_LiveNotStarted, NotificationStatus.Error);
             return false;
         }
+        return Listen(query, searchId, league, label, criteria);
+    }
+
+    /// <summary>
+    /// Starts the live search of a link of the trade site : the link already has the league and the id of the search.
+    /// </summary>
+    public Task<bool> StartFromLinkAsync(string text)
+    {
+        if (!TradeLink.TryParse(text, out var link))
+        {
+            Notify("Copiá primero el link de una búsqueda de poe2 trade (pathofexile.com/trade2/search/...).", NotificationStatus.Warning);
+            return Task.FromResult(false);
+        }
+        var poe2 = _dm.Config.Options.GameVersion is 1;
+        if (link.IsPoe2 != poe2)
+        {
+            Notify(link.IsPoe2 ? "El link es de PoE 2 y Xiletrade está en PoE 1." : "El link es de PoE 1 y Xiletrade está en PoE 2.", NotificationStatus.Warning);
+            return Task.FromResult(false);
+        }
+        if (!_token.TryGetToken(out var sessionId, useCustom: true) || !RegexUtil.MD5().IsMatch(sessionId))
+        {
+            Notify(Resources.Resources.Main298_LiveNoSession, NotificationStatus.Error);
+            return Task.FromResult(false);
+        }
+        // no json of the search : the link identifies it (the same link is not started twice)
+        var key = System.Text.Encoding.UTF8.GetBytes("link:" + link.League + "/" + link.Id);
+        if (!CanStart(key))
+        {
+            if (GetSessions().Length >= MaxSessions)
+            {
+                Notify("Ya hay " + MaxSessions + " live searches abiertos, pará uno primero.", NotificationStatus.Warning);
+            }
+            return Task.FromResult(false);
+        }
+        return Task.FromResult(Listen(key, link.Id, link.League, "Link " + link.Id, null));
+    }
+
+    private bool Listen(byte[] query, string searchId, string league, string label, LiveSearchCriteria criteria)
+    {
         LiveSearchSession session;
         lock (_gate)
         {

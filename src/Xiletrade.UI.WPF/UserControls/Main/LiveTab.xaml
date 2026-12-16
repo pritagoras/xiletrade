@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:live="clr-namespace:Xiletrade.Library.ViewModels.Live;assembly=Xiletrade.Library"
+             xmlns:util="clr-namespace:Xiletrade.UI.WPF.Util"
              xmlns:ext="clr-namespace:Xiletrade.UI.WPF.Util.Extensions"
              xmlns:uc="clr-namespace:Xiletrade.UI.WPF.UserControls.Main"
              mc:Ignorable="d" d:DesignHeight="440" d:DesignWidth="505"
@@ -205,7 +206,7 @@
                             <TextBlock Margin="0,-1,0,0" FontSize="14" d:Text="83" Text="{Binding Item.ItemLevel}" Style="{StaticResource SaleInfoText}" Grid.Column="3" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             <TextBlock Margin="0,-1,0,0" FontSize="14" d:Text="20" Text="{Binding Info.QualityOrCount}" Style="{StaticResource SaleInfoText}" Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             <TextBlock Margin="41,-1,0,0" FontSize="14" d:Text="14:32:05" Text="{Binding Time}" Style="{StaticResource SaleInfoText}" Grid.Column="5" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                            <TextBlock Margin="0,-1,0,1" FontSize="14" d:Text="Samathor" Text="{Binding Info.Account}" Style="{StaticResource SaleInfoText}" Grid.Column="6" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                            <TextBlock Margin="0,-1,0,1" FontSize="14" d:Text="Samathor" Text="{Binding Info.Account}" util:SellerLink.Account="{Binding Info.Account}" util:SellerLink.SearchPage="{Binding DataContext.Url, RelativeSource={RelativeSource AncestorType=ListBox}}" Background="Transparent" Style="{StaticResource SaleInfoText}" Grid.Column="6" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                 </DataTemplate>
