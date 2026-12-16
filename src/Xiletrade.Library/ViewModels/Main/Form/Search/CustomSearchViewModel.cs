@@ -570,7 +570,7 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
                         }
                         ImportMinMax(typeValues, "ilvl", StatPanel.CommonItemLevel);
                         ImportMinMax(typeValues, "quality", StatPanel.CommonQuality);
-                        hasUnsupportedFilters = typeValues.EnumerateObject().Any(x =>
+                        hasUnsupportedFilters |= typeValues.EnumerateObject().Any(x =>
                             x.Name is not "category" and not "rarity" and not "ilvl" and not "quality");
                     }
                     hasUnsupportedFilters |= filters.EnumerateObject().Any(x => x.Name is not "type_filters");
@@ -609,7 +609,7 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
                             group.AddStat(entry.ID, entry.Text, kind, entry.Type, min, max);
                             if (statFilter.TryGetProperty("disabled", out var disabled)
                                 && disabled.ValueKind == JsonValueKind.True)
-                                group.Filters[^1].Enabled = false;
+                                group.Filters[group.Filters.Count - 1].Enabled = false;
                         }
                     }
                     if (group.Filters.Count > 0 || type is StatGroup.And || type is StatGroup.Count)
