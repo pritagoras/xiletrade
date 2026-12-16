@@ -646,6 +646,19 @@
                 </ComboBox>
             </DockPanel>
 
+            <!-- import an official Path of Exile 2 trade search URL -->
+            <DockPanel DataContext="{Binding Form.CustomSearch}" Margin="6,56,8,0" Height="22" VerticalAlignment="Top" LastChildFill="False">
+                <TextBox Width="365" Height="22" VerticalContentAlignment="Center" FontSize="11" FontFamily="{StaticResource FontinSmallCaps}"
+                         Style="{StaticResource tbTag}" Text="{Binding TradeUrl, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         Tag="Pegar URL de búsqueda de PoE 2"/>
+                <Button DockPanel.Dock="Left" Margin="5,0,0,0" Height="22" Padding="7,0" Content="Importar URL"
+                        Cursor="Hand" Focusable="False" Template="{StaticResource SearchActionButton}"
+                        Command="{Binding ImportTradeUrlCommand}"/>
+                <TextBlock DockPanel.Dock="Left" Margin="7,0,0,0" VerticalAlignment="Center" FontSize="9"
+                           Foreground="{StaticResource GrayForegoundBrush}" Text="{Binding ImportStatus}"
+                           TextTrimming="CharacterEllipsis" MaxWidth="120"/>
+            </DockPanel>
+
             <!-- item category of the trade site : categories and their sub-categories -->
             <TextBlock Margin="6,77,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="11" Style="{StaticResource TextBlockTitle}" Text="{ext:Localization Main264_SearchCategory}"/>
             <ComboBox DataContext="{Binding Form.CustomSearch}" Margin="6,94,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" MaxDropDownHeight="250" Width="245" Height="30" FontFamily="{StaticResource FontinSmallCaps}" FontWeight="Normal" HorizontalContentAlignment="Left" VerticalContentAlignment="Center"
