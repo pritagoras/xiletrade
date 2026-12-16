@@ -462,9 +462,24 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
                 throw new FormatException("Pegá una URL válida de búsqueda del sitio oficial de comercio de PoE 2.");
             }
 
-            var encoded = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault();
-            if (string.IsNullOrEmpty(encoded))
+            var pathSegments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (pathSegments.Length < 5)
                 throw new FormatException("La URL no contiene los datos de búsqueda.");
+
+            var encoded = pathSegments[^1];
+            var leagueName = Uri.UnescapeDataString(pathSegments[^2]);
+            var leagueIndex = -1;
+            for (var i = 0; i < _form.League.Count; i++)
+            {
+                if (string.Equals(_form.League[i], leagueName, StringComparison.OrdinalIgnoreCase))
+                {
+                    leagueIndex = i;
+                    break;
+                }
+            }
+            var leagueUnavailable = leagueIndex < 0;
+            if (leagueIndex >= 0)
+                _form.LeagueIndex = leagueIndex;
 
             encoded = encoded.Replace('-', '+').Replace('_', '/');
             encoded = encoded.PadRight(encoded.Length + (4 - encoded.Length % 4) % 4, '=');
@@ -586,7 +601,8 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
             var statCount = StatGroups.Sum(x => x.Filters.Count);
             ImportStatus = $"Importada: {statCount} modificador(es)"
                 + (ignoredStats > 0 ? $"; {ignoredStats} no reconocidos" : string.Empty)
-                + (hasUnsupportedFilters ? "; algunos filtros no son editables y no se trasladaron" : string.Empty) + ".";
+                + (hasUnsupportedFilters ? "; algunos filtros no se trasladaron" : string.Empty)
+                + (leagueUnavailable ? "; liga no encontrada en Xiletrade" : string.Empty) + ".";
             ShowCriteria = true;
             HasResults = false;
             UpdateFilterSections();
