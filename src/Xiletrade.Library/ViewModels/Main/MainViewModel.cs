@@ -6,6 +6,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Net.Http;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Xiletrade.Library.Interactions;
 using Xiletrade.Library.Models.Application;
@@ -198,6 +200,62 @@ public sealed partial class MainViewModel : ViewModelBase
                 _message.Show(Resources.Resources.Error001_CannotOpenSearch + exception.Message, 
                     Resources.Resources.Error021_XErrorCode + exception.StatusCode, MessageStatus.Error);
             } 
+        }
+    }
+
+    [RelayCommand]
+    private async Task OpenSellerSearch(string account)
+    {
+        if (string.IsNullOrWhiteSpace(account) || _dm.Config.Options.GameVersion is not 1)
+        {
+            return;
+        }
+
+        try
+        {
+            string market = Form.Market[Form.MarketIndex];
+            string league = Form.League[Form.LeagueIndex];
+            var serialized = GetSerialized(market, useSaleType: true);
+            if (serialized is not { Length: > 0 })
+            {
+                return;
+            }
+
+            var query = JsonNode.Parse(serialized);
+            var filters = query?["query"]?["filters"] as JsonObject;
+            if (filters is null)
+            {
+                return;
+            }
+
+            if (filters["trade_filters"] is not JsonObject tradeFilters)
+            {
+                tradeFilters = new JsonObject();
+                filters["trade_filters"] = tradeFilters;
+            }
+            if (tradeFilters["filters"] is not JsonObject tradeFilterValues)
+            {
+                tradeFilterValues = new JsonObject();
+                tradeFilters["filters"] = tradeFilterValues;
+            }
+
+            tradeFilterValues["account"] = account;
+            var json = JsonSerializer.SerializeToUtf8Bytes(query);
+            var result = await _net.SendHTTPBytes(json, Strings.Api.Trade + league, Client.Trade);
+            if (result.Length > 0)
+            {
+                var resultData = _dm.Json.Deserialize<ResultData>(result);
+                string url = Strings.Url.Trade + league + "/" + resultData.Id;
+                Process.Start(new ProcessStartInfo { FileName = url, UseShellExecute = true });
+            }
+        }
+        catch (Exception ex)
+        {
+            if (ex.InnerException is HttpRequestException exception)
+            {
+                _message.Show(Resources.Resources.Error001_CannotOpenSearch + exception.Message,
+                    Resources.Resources.Error021_XErrorCode + exception.StatusCode, MessageStatus.Error);
+            }
         }
     }
 
