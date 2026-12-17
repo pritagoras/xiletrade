@@ -82,6 +82,16 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
     [ObservableProperty]
     private bool isPresetActionMenuOpen;
 
+    /// <summary>Saved live searches available to launch again.</summary>
+    [ObservableProperty]
+    private AsyncObservableCollection<LiveSearchPreset> liveSearchPresets;
+
+    [ObservableProperty]
+    private bool hasLiveSearchPresets;
+
+    [ObservableProperty]
+    private bool isLivePresetMenuOpen;
+
     // list of presets rebuilt after a change of the file : the preset selected is not applied
     private bool _isReloading;
 
@@ -170,6 +180,9 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
         UpdateLive(new(live.GetSessions(), live.IsPaused));
         WeakReferenceMessenger.Default.Register<CustomSearchViewModel, LiveSearchStateMessage>(this,
             static (vm, state) => vm.UpdateLive(state));
+        SetLiveSearchPresets(live.GetSavedPresets());
+        WeakReferenceMessenger.Default.Register<CustomSearchViewModel, LiveSearchPresetsChangedMessage>(this,
+            static (vm, message) => vm.SetLiveSearchPresets(message.Presets));
 
         _vm.Result.Rate.ShowMin = false;
         _vm.Result.Quick.RightString = Resources.Resources.Main245_SearchPreset;
@@ -473,6 +486,30 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
         CanStartLive = state.Sessions.Length < LiveSearchService.MaxSessions;
         IsLiveRunning = state.IsRunning;
         IsLivePaused = state.IsPaused;
+    }
+
+    private void SetLiveSearchPresets(LiveSearchPreset[] presets)
+    {
+        LiveSearchPresets = new(presets ?? []);
+        HasLiveSearchPresets = LiveSearchPresets.Count > 0;
+    }
+
+    [RelayCommand]
+    private async Task StartSavedLive(LiveSearchPreset preset)
+    {
+        IsLivePresetMenuOpen = false;
+        await _live.StartPresetAsync(preset);
+    }
+
+    [RelayCommand]
+    private void DeleteSavedLive(LiveSearchPreset preset)
+    {
+        if (preset is null || !_message.ShowResult("¿Eliminar la búsqueda guardada «" + preset.Name + "»?",
+            "Presets de live", MessageStatus.Exclamation, yesNo: true))
+        {
+            return;
+        }
+        _live.DeletePreset(preset);
     }
 
     // criteria of the form, given back by the dot of the tab of the live search

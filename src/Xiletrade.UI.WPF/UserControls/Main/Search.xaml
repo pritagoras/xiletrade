@@ -492,6 +492,43 @@
                     Background="{StaticResource TradeLiveBrush}" BorderBrush="{StaticResource TradeLiveBorderBrush}" Content="{ext:Localization Main321_OpenLive}"
                     Command="{Binding StartLiveCommand}" ToolTip="{ext:Localization Main304_LiveTip}"
                     Visibility="{Binding CanStartLive, Converter={StaticResource bool2VisibilityConverter}}"/>
+            <Grid DockPanel.Dock="Right" Margin="6,0,0,0">
+                <ToggleButton x:Name="LivePresetButton" Style="{StaticResource PresetActionToggle}" Tag="{StaticResource PresetListIcon}"
+                              ToolTip="Búsquedas live guardadas" IsChecked="{Binding IsLivePresetMenuOpen, Mode=TwoWay}"/>
+                <Popup IsOpen="{Binding IsLivePresetMenuOpen}" PlacementTarget="{Binding ElementName=LivePresetButton}" Placement="Bottom"
+                       DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" StaysOpen="False" AllowsTransparency="True">
+                    <Border MinWidth="250" MaxWidth="330" Background="{DynamicResource WindowBackgroundBrush}"
+                            BorderBrush="{DynamicResource WindowBorderBrush}" BorderThickness="1" Padding="4">
+                        <StackPanel>
+                            <TextBlock Margin="5,3" Foreground="{StaticResource GrayForegoundBrush}" Text="Sin búsquedas guardadas"
+                                       Visibility="{Binding HasLiveSearchPresets, Converter={StaticResource inverseBool2VisibilityConverter}}"/>
+                            <ItemsControl ItemsSource="{Binding LiveSearchPresets}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="2">
+                                            <Button DockPanel.Dock="Right" Width="22" Height="24" Style="{StaticResource MenuListDeleteItem}"
+                                                    Tag="{StaticResource PresetDeleteIcon}" ToolTip="Eliminar preset"
+                                                    Command="{Binding DataContext.DeleteSavedLiveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Style="{StaticResource MenuListItem}" HorizontalContentAlignment="Left" Padding="5,0" Height="24"
+                                                    Command="{Binding DataContext.StartSavedLiveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}">
+                                                <Button.Content>
+                                                    <MultiBinding StringFormat="{}{0}  ·  {1}  ·  {2}">
+                                                        <Binding Path="Name"/>
+                                                        <Binding Path="GameLabel"/>
+                                                        <Binding Path="League"/>
+                                                    </MultiBinding>
+                                                </Button.Content>
+                                            </Button>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </Grid>
         </DockPanel>
 
         <!-- results -->

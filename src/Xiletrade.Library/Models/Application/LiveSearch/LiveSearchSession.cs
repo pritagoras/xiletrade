@@ -68,6 +68,15 @@ internal sealed class LiveSearchSession : IDisposable
     /// <summary>Page of the live search on the trade site : referer of its fetches and travels.</summary>
     internal string Referer { get; }
 
+    /// <summary>League used when this search started.</summary>
+    internal string League { get; init; }
+
+    /// <summary>Game used when this search started.</summary>
+    internal bool IsPoe2 { get; init; }
+
+    /// <summary>Original link, when this search was started from a pasted trade link.</summary>
+    internal string SourceLink { get; init; }
+
     /// <summary>Live results received.</summary>
     internal int ResultCount { get; private set; }
 

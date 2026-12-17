@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Xiletrade.Library.Models.Application.Configuration.DTO;
 using Xiletrade.Library.Models.Application.LiveSearch;
 using Xiletrade.Library.Models.Application.Notification;
 using Xiletrade.Library.Models.Poe.Contract;
@@ -45,6 +46,7 @@ public sealed class LiveSearchService : IDisposable
     private const int MaxToasts = 6;
     private const int MaxPinned = 3;
     private const int MaxResultsPerMinute = 60;
+    private const int MaxSavedQueryBytes = 1024 * 1024;
     /// <summary>Part of each window of the fetch limits the live searches can use.</summary>
     internal const double MaxFetchUsage = 0.6;
 
@@ -154,7 +156,8 @@ public sealed class LiveSearchService : IDisposable
             Notify(Resources.Resources.Main299_LiveNotStarted, NotificationStatus.Error);
             return false;
         }
-        return Listen(query, searchId, league, label, criteria, GetSearchDetails(query));
+        var details = GetSearchDetails(query);
+        return Listen(query, searchId, league, string.IsNullOrWhiteSpace(label) ? GetSearchTitle(details) : label, criteria, details);
     }
 
     /// <summary>
@@ -191,11 +194,117 @@ public sealed class LiveSearchService : IDisposable
         var details = TradeLink.TryDecodeQuery(link.Id, out var query)
             ? GetSearchDetails(query)
             : LiveSearchDetails.Unavailable;
-        return Task.FromResult(Listen(key, link.Id, link.League, "Link " + link.League, null, details));
+        var label = GetSearchTitle(details) ?? "Link " + link.League;
+        return Task.FromResult(Listen(key, link.Id, link.League, label, null, details, text.Trim()));
+    }
+
+    /// <summary>Saves a running live search under a user supplied name.</summary>
+    internal bool SavePreset(int number, string name)
+    {
+        name = name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            Notify("Escribí un nombre para guardar la búsqueda.", NotificationStatus.Warning);
+            return false;
+        }
+
+        LiveSearchPreset preset;
+        var tooLarge = false;
+        lock (_gate)
+        {
+            var session = _sessions.FirstOrDefault(x => x.Number == number);
+            if (session is null)
+            {
+                return false;
+            }
+            if (session.SourceLink is null && session.Query is not { Length: > 0 and <= MaxSavedQueryBytes })
+            {
+                tooLarge = true;
+            }
+            preset = tooLarge ? null : new()
+            {
+                Name = name,
+                Poe2 = session.IsPoe2,
+                League = session.League,
+                Query = session.SourceLink is null ? [.. session.Query] : null,
+                Link = session.SourceLink
+            };
+        }
+        if (tooLarge)
+        {
+            Notify("La búsqueda es demasiado grande para guardarla.", NotificationStatus.Warning);
+            return false;
+        }
+
+        var previous = _dm.SearchPreset.LiveSearch;
+        _dm.SearchPreset.LiveSearch = [.. previous ?? [], preset];
+        if (!_dm.SaveSearchPreset())
+        {
+            _dm.SearchPreset.LiveSearch = previous;
+            return false;
+        }
+
+        WeakReferenceMessenger.Default.Send(new LiveSearchPresetsChangedMessage(_dm.SearchPreset.LiveSearch));
+        Notify("Búsqueda guardada: " + name, NotificationStatus.Success);
+        return true;
+    }
+
+    /// <summary>Saved live searches of both games.</summary>
+    internal LiveSearchPreset[] GetSavedPresets() => _dm.SearchPreset.LiveSearch ?? [];
+
+    /// <summary>Removes a saved live search and persists the configuration.</summary>
+    internal bool DeletePreset(LiveSearchPreset preset)
+    {
+        var previous = _dm.SearchPreset.LiveSearch;
+        if (previous is null || !previous.Any(x => ReferenceEquals(x, preset)))
+        {
+            return false;
+        }
+        var updated = previous.Where(x => !ReferenceEquals(x, preset)).ToArray();
+        _dm.SearchPreset.LiveSearch = updated.Length > 0 ? updated : null;
+        if (!_dm.SaveSearchPreset())
+        {
+            _dm.SearchPreset.LiveSearch = previous;
+            return false;
+        }
+        WeakReferenceMessenger.Default.Send(new LiveSearchPresetsChangedMessage(_dm.SearchPreset.LiveSearch ?? []));
+        return true;
+    }
+
+    /// <summary>Starts a previously saved search.</summary>
+    internal Task<bool> StartPresetAsync(LiveSearchPreset preset)
+    {
+        var isPoe2 = _dm.Config.Options.GameVersion is 1;
+        if (preset is null || preset.Poe2 != isPoe2)
+        {
+            Notify("Este preset pertenece a otro juego. Cambiá PoE 1 / PoE 2 para abrirlo.", NotificationStatus.Warning);
+            return Task.FromResult(false);
+        }
+        if (!string.IsNullOrWhiteSpace(preset.Link))
+        {
+            return StartFromLinkAsync(preset.Link);
+        }
+        if (preset.Query is not { Length: > 0 })
+        {
+            Notify("El preset no contiene una búsqueda válida.", NotificationStatus.Warning);
+            return Task.FromResult(false);
+        }
+        return StartAsync(preset.Query, preset.League, preset.Name, null);
     }
 
     private string GetSearchDetails(byte[] query)
         => LiveSearchDetails.Format(query, GetStatText, GetCategoryText);
+
+    private static string GetSearchTitle(string details)
+    {
+        if (string.IsNullOrWhiteSpace(details) || details is LiveSearchDetails.Unavailable)
+        {
+            return null;
+        }
+        var end = details.IndexOf('\n');
+        var title = (end < 0 ? details : details[..end]).Trim();
+        return title is "Búsqueda" or "" ? null : title;
+    }
 
     private string GetStatText(string id)
     {
@@ -232,7 +341,7 @@ public sealed class LiveSearchService : IDisposable
         return _dm.ItemClasses?.FirstOrDefault(x => x.IdOrigin == id)?.Name;
     }
 
-    private bool Listen(byte[] query, string searchId, string league, string label, LiveSearchCriteria criteria, string details)
+    private bool Listen(byte[] query, string searchId, string league, string label, LiveSearchCriteria criteria, string details, string sourceLink = null)
     {
         LiveSearchSession session;
         lock (_gate)
@@ -250,6 +359,9 @@ public sealed class LiveSearchService : IDisposable
                 Number = number,
                 Label = string.IsNullOrWhiteSpace(label) ? null : label,
                 Query = query,
+                League = league,
+                IsPoe2 = _dm.Config.Options.GameVersion is 1,
+                SourceLink = sourceLink,
                 Criteria = criteria,
                 SearchDetails = details
             };

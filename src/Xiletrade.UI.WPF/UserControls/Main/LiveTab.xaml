@@ -15,6 +15,8 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="26"/>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
@@ -39,6 +41,22 @@
                         </Style>
                     </Button.Style>
                 </Button>
+                <Grid DockPanel.Dock="Right" Margin="0,0,5,0">
+                    <ToggleButton x:Name="SavePresetButton" Width="22" Height="22" Cursor="Hand" Focusable="False"
+                                  Foreground="{StaticResource ForegroundBrush}" Content="☆" ToolTip="Guardar esta búsqueda como preset"
+                                  IsChecked="{Binding IsSavePresetOpen, Mode=TwoWay}"/>
+                    <Popup IsOpen="{Binding IsSavePresetOpen}" PlacementTarget="{Binding ElementName=SavePresetButton}" Placement="Bottom"
+                           DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" StaysOpen="False" AllowsTransparency="True">
+                        <Border Background="{DynamicResource WindowBackgroundBrush}" BorderBrush="{DynamicResource WindowBorderBrush}"
+                                BorderThickness="1" CornerRadius="2" Padding="5">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox Width="155" Height="25" Margin="0,0,5,0" VerticalContentAlignment="Center"
+                                         Text="{Binding PresetName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <Button Content="Guardar" Padding="7,0" Height="25" Command="{Binding SavePresetCommand}"/>
+                            </StackPanel>
+                        </Border>
+                    </Popup>
+                </Grid>
                 <Button x:Name="RestoreButton" Margin="0,0,6,0" Cursor="Hand" Focusable="False" HorizontalContentAlignment="Stretch"
                         Command="{Binding RestoreCommand}">
                     <Button.ToolTip>
@@ -85,7 +103,15 @@
         </Border>
 
         <!-- header of the results : the time instead of the age -->
-        <StackPanel Grid.Row="1" Margin="0,6,0,5" Orientation="Horizontal" Height="15">
+        <Expander Grid.Row="1" Margin="6,3,8,1" IsExpanded="True" Header="Qué está buscando" FontSize="11"
+                  Foreground="{StaticResource ForegroundBrush}" Background="{StaticResource DarkBackgroundBrush}">
+            <ScrollViewer MaxHeight="105" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <TextBlock Margin="7,3" FontSize="11" Foreground="{StaticResource ForegroundBrush}"
+                           Text="{Binding SearchDetails}" TextWrapping="Wrap"/>
+            </ScrollViewer>
+        </Expander>
+
+        <StackPanel Grid.Row="2" Margin="0,6,0,5" Orientation="Horizontal" Height="15">
             <TextBlock Text="{ext:Localization Main087_lblPrice}" HorizontalAlignment="Left" Margin="30,1,0,0" VerticalAlignment="Top" FontSize="10" Style="{StaticResource TextBlockTitle}" Foreground="{StaticResource ForegroundBrush}" Width="79"/>
             <TextBlock Text="iLvl" HorizontalAlignment="Left" Margin="0,1,0,0" VerticalAlignment="Top" FontSize="10" Style="{StaticResource TextBlockTitle}" Foreground="{StaticResource ForegroundBrush}" Width="40"/>
             <TextBlock Text="{ext:Localization Main066_tbQuality}" HorizontalAlignment="Left" Margin="0,1,0,0" VerticalAlignment="Top" FontSize="10" Style="{StaticResource TextBlockTitle}" Foreground="{StaticResource ForegroundBrush}" Width="70"/>
@@ -94,7 +120,7 @@
         </StackPanel>
 
         <!-- last results, newest first -->
-        <ListBox Grid.Row="2" FontFamily="Consolas" BorderThickness="1" AlternationCount="2"
+        <ListBox Grid.Row="3" FontFamily="Consolas" BorderThickness="1" AlternationCount="2"
                  ItemsSource="{Binding Results}"
                  d:ItemsSource="{d:SampleData ItemCount=20}"
                  VirtualizingStackPanel.IsVirtualizing="True"

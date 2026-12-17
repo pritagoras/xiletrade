@@ -48,6 +48,12 @@ public sealed partial class LiveTabViewModel : ViewModelBase
     [ObservableProperty]
     private bool isPaused;
 
+    [ObservableProperty]
+    private bool isSavePresetOpen;
+
+    [ObservableProperty]
+    private string presetName = string.Empty;
+
     /// <summary>Last results, newest first.</summary>
     [ObservableProperty]
     private AsyncObservableCollection<ResultListItemViewModel> results;
@@ -70,6 +76,12 @@ public sealed partial class LiveTabViewModel : ViewModelBase
         _criteria = info?.Criteria;
         Url = info?.Url;
         Label = info?.Label;
+        if (info is not null && string.IsNullOrWhiteSpace(PresetName))
+        {
+            var title = info.SearchDetails?.Split('\n', 2)[0];
+            PresetName = string.IsNullOrWhiteSpace(title) || title is "Sin detalle" or "Búsqueda"
+                ? info.Label : title;
+        }
         SearchDetails = info?.SearchDetails ?? LiveSearchDetails.Unavailable;
         IsPaused = info?.IsPaused ?? false;
         Results = info?.History;
@@ -81,6 +93,16 @@ public sealed partial class LiveTabViewModel : ViewModelBase
 
     [RelayCommand]
     private void Stop(object commandParameter) => _live.Stop(Number);
+
+    [RelayCommand]
+    private void SavePreset(object commandParameter)
+    {
+        if (_live.SavePreset(Number, PresetName))
+        {
+            IsSavePresetOpen = false;
+            PresetName = string.Empty;
+        }
+    }
 
     [RelayCommand]
     private void Restore(object commandParameter)
