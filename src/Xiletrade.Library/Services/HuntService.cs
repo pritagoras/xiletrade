@@ -42,7 +42,11 @@ public sealed record HuntRates(double ExaltedPerDivine, double ChaosPerDivine)
 }
 
 /// <summary>Unique item of poe.ninja, value in divines.</summary>
-public sealed record HuntCandidate(string Name, string BaseType, double Value, int Listings);
+public sealed record HuntCandidate(string Name, string BaseType, double Value, int Listings, double? Trend = null, string Category = null)
+{
+    /// <summary>Heuristic signal from price momentum and market liquidity; not a profit probability.</summary>
+    public int Attractiveness => HuntService.Attractiveness(Trend, Listings);
+}
 
 public sealed record HuntList(string League, HuntRates Rates, List<HuntCandidate> Items);
 
@@ -102,7 +106,7 @@ public sealed class HuntService(DataManagerService dm, INetService net, LiveSear
                 var value = typeRates.ToDivine(line.PrimaryValue, entry.Data.Core.Primary);
                 if (!line.Corrupted && value > 0 && !string.IsNullOrEmpty(line.Name))
                 {
-                    items.Add(new(line.Name, line.BaseType, value.Value, line.ListingCount));
+                    items.Add(new(line.Name, line.BaseType, value.Value, line.ListingCount, line.Sparkline?.TotalChange, line.Category ?? type));
                 }
             }
         }
@@ -113,12 +117,50 @@ public sealed class HuntService(DataManagerService dm, INetService net, LiveSear
         return new(league, rates, items);
     }
 
-    public static List<HuntCandidate> Pick(IEnumerable<HuntCandidate> items, double min, double max, int minListings, int count, Random random)
+    /// <summary>0-100 market signal based on recent price change and listing liquidity.</summary>
+    public static int Attractiveness(double? trend, int listings)
+    {
+        // poe.ninja totalChange is a percentage. Missing trend is neutral, not treated as growth.
+        double trendScore = trend is double change
+            ? Math.Clamp((change + 20d) / 40d, 0d, 1d)
+            : 0.5d;
+        double liquidityScore = Math.Clamp(Math.Log10(Math.Max(0, listings) + 1d) / 2d, 0d, 1d);
+        return (int)Math.Round(70d * trendScore + 30d * liquidityScore);
+    }
+
+    public static List<HuntCandidate> Pick(IEnumerable<HuntCandidate> items, double min, double max, int minListings, int count, Random random, ISet<string> previousRound = null)
     {
         var pool = items.Where(i => i.Value >= min && i.Value <= max && i.Listings >= minListings)
             .DistinctBy(i => i.Name).ToArray();
         random.Shuffle(pool);
-        return [.. pool.Take(count)];
+
+        // Sample across categories instead of letting the largest category dominate every round.
+        var groups = pool.GroupBy(i => i.Category ?? string.Empty)
+            .Select(g => g.ToArray()).ToArray();
+        random.Shuffle(groups);
+        var sampled = new List<HuntCandidate>(Math.Min(count, pool.Length));
+        for (int index = 0; sampled.Count < count; index++)
+        {
+            bool added = false;
+            foreach (var group in groups)
+            {
+                if (index < group.Length && sampled.Count < count)
+                {
+                    sampled.Add(group[index]);
+                    added = true;
+                }
+            }
+            if (!added) break;
+        }
+
+        if (previousRound is { Count: > 0 })
+        {
+            var fresh = sampled.Where(i => !previousRound.Contains(i.Name)).ToList();
+            if (fresh.Count < count)
+                fresh.AddRange(sampled.Where(i => previousRound.Contains(i.Name)).Take(count - fresh.Count));
+            sampled = fresh;
+        }
+        return [.. sampled.OrderByDescending(i => i.Attractiveness)];
     }
 
     internal static double? Median(IReadOnlyList<double> values)
