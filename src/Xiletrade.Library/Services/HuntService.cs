@@ -182,6 +182,20 @@ public sealed class HuntService(DataManagerService dm, INetService net, LiveSear
     public static int MaxExalted(double maxDivine, HuntRates rates)
         => Math.Max(1, (int)Math.Floor(maxDivine * rates.ExaltedPerDivine));
 
+    /// <summary>Converts a user-entered hunt range to the divines used by candidates.</summary>
+    public static (double Min, double Max) ToDivineRange(double min, double max, bool isExalted, HuntRates rates)
+    {
+        if (!isExalted)
+        {
+            return (min, max);
+        }
+        if (rates is null || rates.ExaltedPerDivine <= 0)
+        {
+            throw new InvalidOperationException("No se puede convertir el rango a exalteds sin una tasa válida.");
+        }
+        return (min / rates.ExaltedPerDivine, max / rates.ExaltedPerDivine);
+    }
+
     private async Task<ResultData> SearchAsync(string name, string league, int? maxExalted, bool instantOnly)
     {
         var body = await net.SendHTTPBytes(CreateQuery(name, maxExalted, instantOnly), Strings.Api.Trade + league, Client.Trade);

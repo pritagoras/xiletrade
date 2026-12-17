@@ -80,6 +80,9 @@ internal sealed class LiveSearchSession : IDisposable
     /// <summary>Name of the preset or search text when it started, null : none ("Live" and its number displayed).</summary>
     internal string Label { get; init; }
 
+    /// <summary>Human-readable search details displayed by the live tab.</summary>
+    internal string SearchDetails { get; init; } = LiveSearchDetails.Unavailable;
+
     /// <summary>Json of the search : the same search is not started twice.</summary>
     internal byte[] Query { get; init; }
 

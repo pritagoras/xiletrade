@@ -43,6 +43,9 @@ public sealed partial class LiveTabViewModel : ViewModelBase
     private string label;
 
     [ObservableProperty]
+    private string searchDetails = LiveSearchDetails.Unavailable;
+
+    [ObservableProperty]
     private bool isPaused;
 
     /// <summary>Last results, newest first.</summary>
@@ -67,6 +70,7 @@ public sealed partial class LiveTabViewModel : ViewModelBase
         _criteria = info?.Criteria;
         Url = info?.Url;
         Label = info?.Label;
+        SearchDetails = info?.SearchDetails ?? LiveSearchDetails.Unavailable;
         IsPaused = info?.IsPaused ?? false;
         Results = info?.History;
         IsActive = info is not null;

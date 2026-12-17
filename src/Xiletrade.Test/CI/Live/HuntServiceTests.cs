@@ -72,4 +72,18 @@ public sealed class HuntServiceTests
         HuntService.MaxExalted(3.5, new HuntRates(200, 20)).Should().Be(700);
         HuntService.MaxExalted(0.001, new HuntRates(200, 20)).Should().Be(1);
     }
+
+    [Fact]
+    public void Range_In_Divines_Stays_In_Divines()
+    {
+        HuntService.ToDivineRange(1, 12, isExalted: false, rates: new HuntRates(200, 20))
+            .Should().Be((1d, 12d));
+    }
+
+    [Fact]
+    public void Range_In_Exalted_Is_Converted_To_Divines()
+    {
+        HuntService.ToDivineRange(50, 300, isExalted: true, rates: new HuntRates(200, 20))
+            .Should().Be((0.25d, 1.5d));
+    }
 }

@@ -11,4 +11,4 @@ namespace Xiletrade.Library.Models.Application.LiveSearch;
 /// <param name="History">Last live results fetched, newest first.</param>
 /// <param name="Url">Page of the live search on the trade site.</param>
 public sealed record LiveSearchInfo(int Number, string Label, bool IsPaused, LiveSearchCriteria Criteria,
-    AsyncObservableCollection<ResultListItemViewModel> History, string Url);
+    AsyncObservableCollection<ResultListItemViewModel> History, string Url, string SearchDetails = "Sin detalle");

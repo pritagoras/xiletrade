@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Xiletrade.Library.Models.Application.LiveSearch;
@@ -153,7 +154,7 @@ public sealed class LiveSearchService : IDisposable
             Notify(Resources.Resources.Main299_LiveNotStarted, NotificationStatus.Error);
             return false;
         }
-        return Listen(query, searchId, league, label, criteria);
+        return Listen(query, searchId, league, label, criteria, GetSearchDetails(query));
     }
 
     /// <summary>
@@ -187,10 +188,51 @@ public sealed class LiveSearchService : IDisposable
             }
             return Task.FromResult(false);
         }
-        return Task.FromResult(Listen(key, link.Id, link.League, "Link " + link.League, null));
+        var details = TradeLink.TryDecodeQuery(link.Id, out var query)
+            ? GetSearchDetails(query)
+            : LiveSearchDetails.Unavailable;
+        return Task.FromResult(Listen(key, link.Id, link.League, "Link " + link.League, null, details));
     }
 
-    private bool Listen(byte[] query, string searchId, string league, string label, LiveSearchCriteria criteria)
+    private string GetSearchDetails(byte[] query)
+        => LiveSearchDetails.Format(query, GetStatText, GetCategoryText);
+
+    private string GetStatText(string id)
+    {
+        foreach (var filter in _dm.Filter?.Result ?? [])
+        {
+            foreach (var entry in filter.Entries ?? [])
+            {
+                if (entry.ID == id && !string.IsNullOrWhiteSpace(entry.Text))
+                {
+                    return entry.Text;
+                }
+            }
+        }
+        return null;
+    }
+
+    private string GetCategoryText(string id)
+    {
+        var label = _dm.Items?.FirstOrDefault(x => x.Id == id)?.Label;
+        if (!string.IsNullOrEmpty(label))
+        {
+            return label;
+        }
+        var separator = id.LastIndexOf('.');
+        if (separator > 0)
+        {
+            var parent = _dm.Items?.FirstOrDefault(x => x.Id == id[..separator])?.Label;
+            var itemClass = _dm.ItemClasses?.FirstOrDefault(x => string.Equals(x.IdOrigin, id[(separator + 1)..], StringComparison.OrdinalIgnoreCase))?.Name;
+            if (!string.IsNullOrEmpty(parent) && !string.IsNullOrEmpty(itemClass))
+            {
+                return parent + " · " + itemClass;
+            }
+        }
+        return _dm.ItemClasses?.FirstOrDefault(x => x.IdOrigin == id)?.Name;
+    }
+
+    private bool Listen(byte[] query, string searchId, string league, string label, LiveSearchCriteria criteria, string details)
     {
         LiveSearchSession session;
         lock (_gate)
@@ -208,7 +250,8 @@ public sealed class LiveSearchService : IDisposable
                 Number = number,
                 Label = string.IsNullOrWhiteSpace(label) ? null : label,
                 Query = query,
-                Criteria = criteria
+                Criteria = criteria,
+                SearchDetails = details
             };
             _sessions.Add(session);
         }
@@ -294,7 +337,7 @@ public sealed class LiveSearchService : IDisposable
                 var session = _sessions[i];
                 sessions[i] = new(session.Number,
                     session.Label ?? string.Concat(Resources.Resources.Main297_Live, " ", session.Number.ToString()), session.IsPaused,
-                    session.Criteria, session.History, session.Referer);
+                    session.Criteria, session.History, session.Referer, session.SearchDetails);
             }
             return sessions;
         }

@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
@@ -24,6 +25,8 @@ public partial class HuntWindow : Window
         InitializeComponent();
         Category.ItemsSource = HuntService.Categories.Select(c => c.Label).ToArray();
         Category.SelectedIndex = 0;
+        ValueCurrency.SelectedIndex = 0;
+        UpdateCurrencyLabels();
     }
 
     public static void Open()
@@ -39,6 +42,28 @@ public partial class HuntWindow : Window
 
     private static bool TryNumber(TextBox box, out double value)
         => double.TryParse(box.Text.Trim().Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out value) && value >= 0 && double.IsFinite(value);
+
+    private void ValueCurrency_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        => UpdateCurrencyLabels();
+
+    private void UpdateCurrencyLabels()
+    {
+        if (MinValueLabel is null || ValueCurrency is null)
+        {
+            return;
+        }
+        var isExalted = ValueCurrency.SelectedIndex is 1;
+        var currency = isExalted ? "ex" : "div";
+        MinValueLabel.Text = "Vale desde (" + currency + ")";
+        MaxValueLabel.Text = "hasta (" + currency + ")";
+        if (Items.ItemsSource is IEnumerable<Row> rows)
+        {
+            foreach (var row in rows)
+            {
+                row.SetCurrency(isExalted);
+            }
+        }
+    }
 
     private async void Search_Click(object sender, RoutedEventArgs e)
     {
@@ -61,8 +86,10 @@ public partial class HuntWindow : Window
         try
         {
             var list = await _service.LoadAsync(HuntService.Categories[Category.SelectedIndex].Types, league);
-            var rows = HuntService.Pick(list.Items, min, max, (int)Math.Min(listings, int.MaxValue), 25, _random)
-                .Select(c => new Row(c, list, discount)).ToArray();
+            var isExalted = ValueCurrency.SelectedIndex is 1;
+            var (minDivine, maxDivine) = HuntService.ToDivineRange(min, max, isExalted, list.Rates);
+            var rows = HuntService.Pick(list.Items, minDivine, maxDivine, (int)Math.Min(listings, int.MaxValue), 25, _random)
+                .Select(c => new Row(c, list, discount, isExalted)).ToArray();
             Items.ItemsSource = rows;
             Status.Text = rows.Length is 0
                 ? "No hay nada con esos filtros. Ampliá el rango o bajá el mínimo de publicados."
@@ -78,7 +105,7 @@ public partial class HuntWindow : Window
 
     private Task Check_Run(Row row) => Run(async () =>
     {
-        row.Check = "Verificando...";
+        row.BeginCheck();
         var check = await _service.CheckAsync(row.Name, row.League, row.Rates, Instant.IsChecked == true);
         row.Apply(check);
     });
@@ -128,12 +155,16 @@ public partial class HuntWindow : Window
         private readonly double _discount;
         private double _market;
         private string _check = string.Empty;
+        private HuntCheck _lastCheck;
+        private bool _isChecking;
+        private bool _isExalted;
 
-        public Row(HuntCandidate item, HuntList list, double discount)
+        public Row(HuntCandidate item, HuntList list, double discount, bool isExalted)
         {
             _item = item;
             _discount = discount;
             _market = item.Value;
+            _isExalted = isExalted;
             League = list.League;
             Rates = list.Rates;
         }
@@ -148,6 +179,22 @@ public partial class HuntWindow : Window
         public int MaxExalted => HuntService.MaxExalted(MaxDivine, Rates);
         public string Prices => "Vale " + Fmt(_market) + "  ·  comprar ≤ " + Fmt(MaxDivine) + "  ·  ganancia ~" + Fmt(_market - MaxDivine);
 
+        public void SetCurrency(bool isExalted)
+        {
+            _isExalted = isExalted;
+            PropertyChanged?.Invoke(this, new(nameof(Prices)));
+            if (!_isChecking && _lastCheck?.Median is not null)
+            {
+                Check = FormatCheck(_lastCheck);
+            }
+        }
+
+        public void BeginCheck()
+        {
+            _isChecking = true;
+            Check = "Verificando...";
+        }
+
         public string Check
         {
             get => _check;
@@ -160,6 +207,8 @@ public partial class HuntWindow : Window
 
         public void Apply(HuntCheck check)
         {
+            _isChecking = false;
+            _lastCheck = check;
             if (check.Median is not double median)
             {
                 Check = "⚪ Muy pocos vendedores (" + check.Sellers + "), no hay precio confiable.";
@@ -167,13 +216,19 @@ public partial class HuntWindow : Window
             }
             // the lower of the two prices : the profit is not promised on an old value
             _market = Math.Min(_item.Value, median);
-            var icon = median < _item.Value * 0.8 ? "🔴 Bajó: " : "🟢 ";
-            Check = icon + "mediana " + Fmt(median) + " (" + check.Sellers + " vendedores), el más barato " + Fmt(check.Cheapest ?? 0);
+            Check = FormatCheck(check);
             PropertyChanged?.Invoke(this, new(nameof(Prices)));
         }
 
-        private string Fmt(double divine) => divine >= 1
-            ? divine.ToString("0.#", CultureInfo.InvariantCulture) + " div"
-            : (divine * Rates.ExaltedPerDivine).ToString("0", CultureInfo.InvariantCulture) + " ex";
+        private string FormatCheck(HuntCheck check)
+        {
+            var median = check.Median.Value;
+            var icon = median < _item.Value * 0.8 ? "🔴 Bajó: " : "🟢 ";
+            return icon + "mediana " + Fmt(median) + " (" + check.Sellers + " vendedores), el más barato " + Fmt(check.Cheapest ?? 0);
+        }
+
+        private string Fmt(double divine) => _isExalted
+            ? (divine * Rates.ExaltedPerDivine).ToString("0.#", CultureInfo.InvariantCulture) + " ex"
+            : divine.ToString("0.##", CultureInfo.InvariantCulture) + " div";
     }
 }

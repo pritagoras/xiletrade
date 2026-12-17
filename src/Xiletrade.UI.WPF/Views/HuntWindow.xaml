@@ -10,12 +10,19 @@
                 <ComboBox x:Name="Category" Width="210" Height="26"/>
             </StackPanel>
             <StackPanel Margin="0,0,10,6">
-                <TextBlock Text="Vale desde (div)" Foreground="#FFB8B8B8" FontSize="11"/>
+                <TextBlock x:Name="MinValueLabel" Text="Vale desde (div)" Foreground="#FFB8B8B8" FontSize="11"/>
                 <TextBox x:Name="MinValue" Width="90" Height="26" Text="1" VerticalContentAlignment="Center"/>
             </StackPanel>
             <StackPanel Margin="0,0,10,6">
-                <TextBlock Text="hasta (div)" Foreground="#FFB8B8B8" FontSize="11"/>
+                <TextBlock x:Name="MaxValueLabel" Text="hasta (div)" Foreground="#FFB8B8B8" FontSize="11"/>
                 <TextBox x:Name="MaxValue" Width="90" Height="26" Text="20" VerticalContentAlignment="Center"/>
+            </StackPanel>
+            <StackPanel Margin="0,0,10,6">
+                <TextBlock Text="Moneda" Foreground="#FFB8B8B8" FontSize="11"/>
+                <ComboBox x:Name="ValueCurrency" Width="70" Height="26" SelectionChanged="ValueCurrency_SelectionChanged">
+                    <ComboBoxItem Content="div"/>
+                    <ComboBoxItem Content="ex"/>
+                </ComboBox>
             </StackPanel>
             <StackPanel Margin="0,0,10,6">
                 <TextBlock Text="Comprar % abajo" Foreground="#FFB8B8B8" FontSize="11"/>

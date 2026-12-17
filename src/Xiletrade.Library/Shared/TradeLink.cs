@@ -1,10 +1,16 @@
 using System;
+using System.IO;
+using System.IO.Compression;
 
 namespace Xiletrade.Library.Shared;
 
 /// <summary>Link of a search of the trade site : game, league and id of the search.</summary>
 public sealed record TradeLink(bool IsPoe2, string League, string Id)
 {
+    private const int MaxCompressedQueryBytes = 1024 * 1024;
+    private const int MaxDecodedQueryBytes = 1024 * 1024;
+    private const int MaxEncodedIdLength = (MaxCompressedQueryBytes + 2) / 3 * 4;
+
     /// <summary>Reads trade/search/{league}/{id} or trade2/search/poe2/{league}/{id}, with or without /live.</summary>
     public static bool TryParse(string text, out TradeLink link)
     {
@@ -59,5 +65,66 @@ public sealed record TradeLink(bool IsPoe2, string League, string Id)
         }
         link = new(poe2, league, id);
         return true;
+    }
+
+    /// <summary>Decodes a gzip/base64url PoE 2 trade search id, false for older or invalid ids.</summary>
+    internal static bool TryDecodeQuery(string id, out byte[] query)
+    {
+        query = null;
+        if (id is null || id.Length < 4 || id.Length > MaxEncodedIdLength
+            || !id.StartsWith("H4sI", StringComparison.Ordinal) || id.Length % 4 is 1)
+        {
+            return false;
+        }
+
+        var base64 = id.Replace('-', '+').Replace('_', '/');
+        base64 += new string('=', (4 - base64.Length % 4) % 4);
+        byte[] compressed;
+        try
+        {
+            compressed = Convert.FromBase64String(base64);
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+        if (compressed.Length is 0 or > MaxCompressedQueryBytes)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var source = new MemoryStream(compressed, writable: false);
+            using var gzip = new GZipStream(source, CompressionMode.Decompress);
+            using var destination = new MemoryStream();
+            var buffer = new byte[8192];
+            int read;
+            while ((read = gzip.Read(buffer, 0, buffer.Length)) > 0)
+            {
+                if (destination.Length + read > MaxDecodedQueryBytes)
+                {
+                    return false;
+                }
+                destination.Write(buffer, 0, read);
+            }
+            query = destination.ToArray();
+            return query.Length > 0;
+        }
+        catch (InvalidDataException)
+        {
+            query = null;
+            return false;
+        }
+        catch (IOException)
+        {
+            query = null;
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            query = null;
+            return false;
+        }
     }
 }
