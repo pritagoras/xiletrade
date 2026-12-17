@@ -3,6 +3,8 @@ name: Build personal
 on:
   push:
     branches: [link-y-vendedor, feature/live-search-manager]
+  pull_request:
+    branches: [link-y-vendedor]
   workflow_dispatch:
 
 permissions:
