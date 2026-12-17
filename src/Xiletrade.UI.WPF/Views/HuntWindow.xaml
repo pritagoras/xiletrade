@@ -32,12 +32,12 @@
                 <TextBlock Text="Mín. publicados" Foreground="#FFB8B8B8" FontSize="11"/>
                 <TextBox x:Name="MinListings" Width="90" Height="26" Text="10" VerticalContentAlignment="Center"/>
             </StackPanel>
-            <Button x:Name="SearchButton" Width="110" Height="26" Margin="0,14,10,6" Cursor="Hand" Content="Buscar al azar" Click="Search_Click"/>
+            <Button x:Name="SearchButton" Width="110" Height="26" Margin="0,14,10,6" Cursor="Hand" Content="Cazar" Click="Search_Click"/>
         </WrapPanel>
         <CheckBox x:Name="Instant" DockPanel.Dock="Top" Margin="0,0,0,6" IsChecked="True" Foreground="#FFB8B8B8"
                   Content="Solo compra instantánea"/>
         <TextBlock x:Name="Status" DockPanel.Dock="Bottom" Margin="0,8,0,0" Foreground="#FFB8B8B8" TextWrapping="Wrap"
-                   Text="Elegí una categoría y tocá Buscar al azar."/>
+                   Text="Elegí los filtros y tocá Cazar para generar una ronda manual."/>
         <ListBox x:Name="Items" Background="#FF0E0F12" BorderThickness="1" HorizontalContentAlignment="Stretch"
                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
             <ListBox.ItemTemplate>
@@ -52,6 +52,7 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel VerticalAlignment="Center">
                             <TextBlock Text="{Binding Name}" Foreground="#FFAF6025" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text="{Binding Score}" Foreground="#FFFFC46B" FontSize="11" ToolTip="Señal heurística de tendencia y liquidez de poe.ninja; no es una probabilidad de ganancia."/>
                             <TextBlock Text="{Binding Detail}" Foreground="#FF8A8A8A" FontSize="11" TextTrimming="CharacterEllipsis"/>
                         </StackPanel>
                         <StackPanel Grid.Column="1" Margin="8,0" VerticalAlignment="Center">
