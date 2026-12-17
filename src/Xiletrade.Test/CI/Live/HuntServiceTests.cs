@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Text.Json;
 using FluentAssertions;
 using Xiletrade.Library.Models.Ninja.Contract.Exchange;
@@ -45,6 +46,32 @@ public sealed class HuntServiceTests
     {
         HuntCandidate[] items = [new("a", "", 0.5, 50), new("b", "", 5, 50), new("c", "", 5, 2), new("d", "", 30, 50)];
         HuntService.Pick(items, 1, 20, 10, 25, new Random(1)).Select(i => i.Name).Should().Equal("b");
+    }
+
+    [Fact]
+    public void Attractiveness_Uses_Trend_And_Liquidity_As_A_Heuristic()
+    {
+        HuntService.Attractiveness(20, 100).Should().BeGreaterThan(HuntService.Attractiveness(-10, 100));
+        HuntService.Attractiveness(20, 100).Should().Be(100);
+        HuntService.Attractiveness(null, 0).Should().BeInRange(0, 100);
+    }
+
+    [Fact]
+    public void Pick_Prioritizes_Unseen_Items_And_Samples_Across_Categories()
+    {
+        HuntCandidate[] items =
+        [
+            new("a", "", 5, 30, 5, "weapon"),
+            new("b", "", 5, 30, 5, "armour"),
+            new("c", "", 5, 30, 5, "jewel"),
+            new("d", "", 5, 30, 5, "accessory"),
+        ];
+
+        var picked = HuntService.Pick(items, 1, 20, 0, 3, new Random(4), new HashSet<string> { "a" });
+
+        picked.Should().HaveCount(3);
+        picked.Select(i => i.Name).Should().NotContain("a");
+        picked.Select(i => i.Category).Distinct().Should().HaveCount(3);
     }
 
     [Fact]
