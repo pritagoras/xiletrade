@@ -11,7 +11,7 @@ public sealed record TradeLink(bool IsPoe2, string League, string Id)
     private const int MaxDecodedQueryBytes = 1024 * 1024;
     private const int MaxEncodedIdLength = (MaxCompressedQueryBytes + 2) / 3 * 4;
 
-    /// <summary>Reads trade/search/{league}/{id} or trade2/search/poe2/{league}/{id}, with or without /live.</summary>
+    /// <summary>Reads PoE 1 trade/search/{league}/{id}, PoE 2 trade2/search/poe2/{league}/{id}, or pathofexile2.com/trade/search/poe2/{league}/{id}, with or without /live.</summary>
     public static bool TryParse(string text, out TradeLink link)
     {
         link = null;
@@ -20,8 +20,11 @@ public sealed record TradeLink(bool IsPoe2, string League, string Id)
             return false;
         }
         var host = uri.Host;
+        var isPoe2TradeHost = host.Equals("pathofexile2.com", StringComparison.OrdinalIgnoreCase)
+            || host.Equals("www.pathofexile2.com", StringComparison.OrdinalIgnoreCase);
         if (host is not "pathofexile.com" and not "poe.kakaogames.com" and not "pathofexile.tw" and not "poe.game.qq.com"
-            && !host.EndsWith(".pathofexile.com", StringComparison.Ordinal))
+            && !host.EndsWith(".pathofexile.com", StringComparison.Ordinal)
+            && !isPoe2TradeHost)
         {
             return false;
         }
@@ -35,6 +38,12 @@ public sealed record TradeLink(bool IsPoe2, string League, string Id)
         bool poe2;
         int leagueIndex;
         if (count is 5 && parts[0] is "trade2" && parts[1] is "search" && parts[2] is "poe2")
+        {
+            poe2 = true;
+            leagueIndex = 3;
+        }
+        else if (count is 5 && isPoe2TradeHost && parts[0] is "trade"
+            && parts[1] is "search" && parts[2] is "poe2")
         {
             poe2 = true;
             leagueIndex = 3;

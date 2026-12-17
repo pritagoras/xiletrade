@@ -178,7 +178,7 @@ public sealed class LiveSearchService : IDisposable
     {
         if (!TradeLink.TryParse(text, out var link))
         {
-            Notify("Copiá primero el link de una búsqueda de poe2 trade (pathofexile.com/trade2/search/...).", NotificationStatus.Warning);
+            Notify("Pegá un enlace de búsqueda de PoE 2 (pathofexile.com/trade2/search/... o pathofexile2.com/trade/search/...).", NotificationStatus.Warning);
             return Task.FromResult(false);
         }
         var poe2 = _dm.Config.Options.GameVersion is 1;
