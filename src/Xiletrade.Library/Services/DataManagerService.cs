@@ -214,13 +214,24 @@ public sealed class DataManagerService
     /// <summary>Several instances can start together (tests, second launch) and share the same user file.</summary>
     private static readonly object ConfigFileLock = new();
 
-    /// <summary>Reads a file that another instance may be reading or replacing at the same time.</summary>
+    /// <summary>
+    /// Reads a file that another instance may be reading or replacing at the same time.
+    /// Every leading UTF-8 byte order mark is removed : <see cref="WriteJsonFile"/> adds its own,
+    /// and a file already starting with one would otherwise end up with two (invalid json).
+    /// </summary>
     private static byte[] ReadSharedFile(string filePath)
     {
         using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
         using var memory = new MemoryStream();
         stream.CopyTo(memory);
-        return memory.ToArray();
+        byte[] bytes = memory.ToArray();
+
+        int start = 0;
+        while (bytes.Length - start >= 3 && bytes[start] is 0xEF && bytes[start + 1] is 0xBB && bytes[start + 2] is 0xBF)
+        {
+            start += 3;
+        }
+        return start is 0 ? bytes : bytes[start..];
     }
 
     /// <summary>
@@ -270,7 +281,7 @@ public sealed class DataManagerService
                 {
                     throw new FileNotFoundException(Path.Combine(path, Strings.File.DefaultConfig));
                 }
-                configJson = LoadConfiguration(Strings.File.DefaultConfig);
+                configJson = ReadSharedFile(Path.Combine(path, Strings.File.DefaultConfig));
             }
             TryPersistUserConfig(configJson);
             return configJson;
