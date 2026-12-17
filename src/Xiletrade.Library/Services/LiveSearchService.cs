@@ -187,7 +187,7 @@ public sealed class LiveSearchService : IDisposable
             }
             return Task.FromResult(false);
         }
-        return Task.FromResult(Listen(key, link.Id, link.League, "Link " + link.Id, null));
+        return Task.FromResult(Listen(key, link.Id, link.League, "Link " + link.League, null));
     }
 
     private bool Listen(byte[] query, string searchId, string league, string label, LiveSearchCriteria criteria)

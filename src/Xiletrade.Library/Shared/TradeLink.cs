@@ -52,7 +52,7 @@ public sealed record TradeLink(bool IsPoe2, string League, string Id)
         }
         foreach (var c in id)
         {
-            if (!char.IsAsciiLetterOrDigit(c))
+            if (!char.IsAsciiLetterOrDigit(c) && c is not '-' and not '_')
             {
                 return false;
             }
