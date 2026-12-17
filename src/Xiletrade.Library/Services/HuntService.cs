@@ -113,7 +113,7 @@ public sealed class HuntService(DataManagerService dm, INetService net, LiveSear
         return new(league, rates, items);
     }
 
-    internal static List<HuntCandidate> Pick(IEnumerable<HuntCandidate> items, double min, double max, int minListings, int count, Random random)
+    public static List<HuntCandidate> Pick(IEnumerable<HuntCandidate> items, double min, double max, int minListings, int count, Random random)
     {
         var pool = items.Where(i => i.Value >= min && i.Value <= max && i.Listings >= minListings)
             .DistinctBy(i => i.Name).ToArray();
@@ -179,7 +179,7 @@ public sealed class HuntService(DataManagerService dm, INetService net, LiveSear
         return buffer.WrittenSpan.ToArray();
     }
 
-    internal static int MaxExalted(double maxDivine, HuntRates rates)
+    public static int MaxExalted(double maxDivine, HuntRates rates)
         => Math.Max(1, (int)Math.Floor(maxDivine * rates.ExaltedPerDivine));
 
     private async Task<ResultData> SearchAsync(string name, string league, int? maxExalted, bool instantOnly)
