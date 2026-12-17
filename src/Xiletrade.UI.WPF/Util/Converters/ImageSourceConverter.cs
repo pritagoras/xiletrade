@@ -2,6 +2,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Xiletrade.Library.Models.Poe.Domain;
 using Xiletrade.Library.Shared;
@@ -24,15 +25,12 @@ public sealed class ImageSourceConverter : IValueConverter
             uri = u;
         else if (value is CurrencyInfo curInfo)
         {
-            isLocal = TryGetImageUri(curInfo, out string imageUri);
-            if (isLocal)
+            // local assets (chaos, exalted, divine) are already loaded images : nothing to download
+            if (TryGetLocalImage(curInfo, out ImageSource local))
             {
-                uri = new Uri($"{imageUri}", UriKind.Absolute);
+                return local;
             }
-            else
-            {
-                value = curInfo.Uri;
-            }
+            value = curInfo.Uri;
         }
         if (uri is null && value is string s && s.StartsWith("/gen/image/"))
             uri = new Uri("https://web.poecdn.com" + s);
@@ -62,35 +60,24 @@ public sealed class ImageSourceConverter : IValueConverter
         throw new NotImplementedException();
     }
 
-    private static bool TryGetImageUri(CurrencyInfo curInfo, out string imageUri)
+    private static bool TryGetLocalImage(CurrencyInfo curInfo, out ImageSource image)
     {
-        imageUri = string.Empty;
+        image = null;
 
         var isChaos = curInfo.Name is Strings.TradeCurrency.Chaos;
         var isExalt = curInfo.Name is Strings.TradeCurrency.Exalted;
         var isDivine = curInfo.Name is Strings.TradeCurrency.Divine;
 
-        var isOne = isChaos || isExalt || isDivine;
-        if (!isOne)
+        if (!(isChaos || isExalt || isDivine))
         {
             return false;
         }
 
-        var resource = isChaos ? curInfo.IsPoe2 ? Application.Current.Resources["ImgChaosPoe2"]
-                : Application.Current.Resources["ImgChaos"]
-                : isExalt ? curInfo.IsPoe2 ? Application.Current.Resources["ImgExaltPoe2"]
-                : Application.Current.Resources["ImgExalt"]
-                : isDivine ? curInfo.IsPoe2 ? Application.Current.Resources["ImgDivinePoe2"]
-                : Application.Current.Resources["ImgDivine"] : null;
+        var key = isChaos ? curInfo.IsPoe2 ? "ImgChaosPoe2" : "ImgChaos"
+            : isExalt ? curInfo.IsPoe2 ? "ImgExaltPoe2" : "ImgExalt"
+            : curInfo.IsPoe2 ? "ImgDivinePoe2" : "ImgDivine";
 
-        if (resource is string uri)
-        {
-            if (Uri.IsWellFormedUriString(uri, UriKind.Absolute))
-            {
-                imageUri = uri;
-                return true;
-            }
-        }
-        return false;
+        image = Application.Current?.TryFindResource(key) as ImageSource;
+        return image is not null;
     }
 }

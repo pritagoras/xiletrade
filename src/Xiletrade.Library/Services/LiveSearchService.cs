@@ -291,6 +291,43 @@ public sealed class LiveSearchService : IDisposable
         return true;
     }
 
+    /// <summary>
+    /// Starts all saved searches for the current game, one at a time, only after an explicit user action.
+    /// The delay avoids sending a burst of search-creation requests to the trade API.
+    /// </summary>
+    internal async Task<int> StartAllSavedPresetsAsync()
+    {
+        var isPoe2 = _dm.Config.Options.GameVersion is 1;
+        var presets = GetSavedPresets().Where(x => x is not null && x.Poe2 == isPoe2).ToArray();
+        var started = 0;
+        var attempted = 0;
+        foreach (var preset in presets)
+        {
+            lock (_gate)
+            {
+                if (_sessions.Count >= MaxSessions)
+                {
+                    break;
+                }
+            }
+
+            if (attempted > 0)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(3)).ConfigureAwait(false);
+            }
+            attempted++;
+
+            if (await StartPresetAsync(preset).ConfigureAwait(false))
+            {
+                started++;
+            }
+        }
+
+        Notify("Se iniciaron " + started + " de " + presets.Length + " búsquedas guardadas.", 
+            started > 0 ? NotificationStatus.Success : NotificationStatus.Warning);
+        return started;
+    }
+
     /// <summary>Starts a previously saved search.</summary>
     internal Task<bool> StartPresetAsync(LiveSearchPreset preset)
     {

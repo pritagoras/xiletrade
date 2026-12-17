@@ -31,6 +31,11 @@ public sealed class DataManagerService
     /// <summary>Folder of the data files, next to the application (whatever the current directory is).</summary>
     internal static string DataDirectory => Path.Combine(AppContext.BaseDirectory, "Data");
 
+    /// <summary>User configuration survives replacing or reinstalling the application.</summary>
+    private static string UserDataDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Xiletrade");
+    private static string UserConfigPath => Path.Combine(UserDataDirectory, Strings.File.Config);
+
     internal JsonHelper Json { get; private set; }
 
     internal ConfigData Config { get; private set; } // does not use StringCache
@@ -206,23 +211,86 @@ public sealed class DataManagerService
         => WriteJson(filePath, Json.SerializeToUtf8<SearchPresetData>(new SearchPresetData() { CustomSearch = SearchPreset.CustomSearch }),
             Resources.Resources.Error024_XSaveFile);
 
+    /// <summary>Several instances can start together (tests, second launch) and share the same user file.</summary>
+    private static readonly object ConfigFileLock = new();
+
+    /// <summary>
+    /// Reads a file that another instance may be reading or replacing at the same time.
+    /// Every leading UTF-8 byte order mark is removed : <see cref="WriteJsonFile"/> adds its own,
+    /// and a file already starting with one would otherwise end up with two (invalid json).
+    /// </summary>
+    private static byte[] ReadSharedFile(string filePath)
+    {
+        using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        byte[] bytes = memory.ToArray();
+
+        int start = 0;
+        while (bytes.Length - start >= 3 && bytes[start] is 0xEF && bytes[start + 1] is 0xBB && bytes[start + 2] is 0xBF)
+        {
+            start += 3;
+        }
+        return start is 0 ? bytes : bytes[start..];
+    }
+
+    /// <summary>
+    /// Writes the user configuration through a temporary file, so a reader never sees a half-written file.
+    /// Not being able to persist it must not prevent the application from starting.
+    /// </summary>
+    private static void TryPersistUserConfig(byte[] json)
+    {
+        string temp = UserConfigPath + "." + Environment.ProcessId + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            Directory.CreateDirectory(UserDataDirectory);
+            WriteJsonFile(temp, json);
+            File.Move(temp, UserConfigPath, overwrite: true);
+        }
+        catch (Exception)
+        {
+            try { File.Delete(temp); } catch (Exception) { }
+        }
+    }
+
+    private byte[] ReadConfigBytes()
+    {
+        lock (ConfigFileLock)
+        {
+            try
+            {
+                if (File.Exists(UserConfigPath))
+                {
+                    return ReadSharedFile(UserConfigPath);
+                }
+            }
+            catch (IOException) { } // unreadable user file : the bundled configuration is used instead
+            catch (UnauthorizedAccessException) { }
+
+            // One-time migration from versions that stored Config.json beside the executable.
+            string path = DataDirectory;
+            string legacyPath = Path.Combine(path, Strings.File.Config);
+            byte[] configJson;
+            if (File.Exists(legacyPath))
+            {
+                configJson = ReadSharedFile(legacyPath);
+            }
+            else
+            {
+                if (!File.Exists(Path.Combine(path, Strings.File.DefaultConfig)))
+                {
+                    throw new FileNotFoundException(Path.Combine(path, Strings.File.DefaultConfig));
+                }
+                configJson = ReadSharedFile(Path.Combine(path, Strings.File.DefaultConfig));
+            }
+            TryPersistUserConfig(configJson);
+            return configJson;
+        }
+    }
+
     private void InitConfig(int forceGameVersion)
     {
-        byte[] configJson;
-        string path = DataDirectory;
-        if (File.Exists(Path.Combine(path, Strings.File.Config)))
-        {
-            configJson = LoadConfiguration(Strings.File.Config);
-        }
-        else
-        {
-            if (!File.Exists(Path.Combine(path, Strings.File.DefaultConfig)))
-            {
-                throw new FileNotFoundException(Path.Combine(path, Strings.File.DefaultConfig));
-            }
-            configJson = LoadConfiguration(Strings.File.DefaultConfig);
-            SaveConfiguration(configJson);
-        }
+        byte[] configJson = ReadConfigBytes();
 
         Config = Json.Deserialize<ConfigData>(configJson);
 
@@ -443,7 +511,7 @@ public sealed class DataManagerService
     /// is kept by the updates of Xiletrade, its presets with it.
     /// </summary>
     internal bool SaveSearchPreset()
-        => WriteJson(Path.Combine(DataDirectory, Strings.File.Config), Json.SerializeToUtf8<ConfigData>(Config),
+        => WriteJson(UserConfigPath, Json.SerializeToUtf8<ConfigData>(Config),
             Resources.Resources.Error007_XSaveConfig);
 
     private bool WriteJson(string filePath, byte[] json, string errorTitle)
@@ -462,7 +530,8 @@ public sealed class DataManagerService
 
     internal bool SaveConfiguration(ReadOnlySpan<byte> json)
     {
-        string filePath = Path.Combine(DataDirectory, Strings.File.Config);
+        Directory.CreateDirectory(UserDataDirectory);
+        string filePath = UserConfigPath;
         byte[] configBackup = null;
         try
         {
