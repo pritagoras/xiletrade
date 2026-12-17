@@ -17,6 +17,7 @@ public partial class HuntWindow : Window
 {
     private static HuntWindow _current;
     private static readonly Random _random = new();
+    private readonly HashSet<string> _previousRoundNames = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly HuntService _service = App.Services.GetRequiredService<HuntService>();
 
@@ -82,15 +83,16 @@ public partial class HuntWindow : Window
         }
         var league = form.League[form.LeagueIndex];
         SearchButton.IsEnabled = false;
-        Status.Text = "Consultando poe.ninja...";
+        Status.Text = "Preparando una nueva ronda desde poe.ninja...";
         try
         {
             var list = await _service.LoadAsync(HuntService.Categories[Category.SelectedIndex].Types, league);
             var isExalted = ValueCurrency.SelectedIndex is 1;
             var (minDivine, maxDivine) = HuntService.ToDivineRange(min, max, isExalted, list.Rates);
-            var rows = HuntService.Pick(list.Items, minDivine, maxDivine, (int)Math.Min(listings, int.MaxValue), 25, _random)
+            var rows = HuntService.Pick(list.Items, minDivine, maxDivine, (int)Math.Min(listings, int.MaxValue), 25, _random, _previousRoundNames)
                 .Select(c => new Row(c, list, discount, isExalted)).ToArray();
             Items.ItemsSource = rows;
+            _previousRoundNames.UnionWith(rows.Select(r => r.Name));
             Status.Text = rows.Length is 0
                 ? "No hay nada con esos filtros. Ampliá el rango o bajá el mínimo de publicados."
                 : league + " · 1 div = " + list.Rates.ExaltedPerDivine.ToString("0", CultureInfo.InvariantCulture)
@@ -174,7 +176,9 @@ public partial class HuntWindow : Window
         public string League { get; }
         public HuntRates Rates { get; }
         public string Name => _item.Name;
-        public string Detail => _item.BaseType + " · " + _item.Listings + " publicados";
+        public string Detail => (_item.Category ?? "Otros") + " · " + _item.BaseType + " · " + _item.Listings + " publicados"
+            + (_item.Trend is double trend ? " · tendencia " + trend.ToString("+0.#;-0.#;0", CultureInfo.InvariantCulture) + "%" : " · sin tendencia");
+        public string Score => "Atractivo: " + _item.Attractiveness + "%";
         private double MaxDivine => _market * (1 - _discount / 100);
         public int MaxExalted => HuntService.MaxExalted(MaxDivine, Rates);
         public string Prices => "Vale " + Fmt(_market) + "  ·  comprar ≤ " + Fmt(MaxDivine) + "  ·  ganancia ~" + Fmt(_market - MaxDivine);
