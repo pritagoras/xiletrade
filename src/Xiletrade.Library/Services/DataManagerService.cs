@@ -211,23 +211,58 @@ public sealed class DataManagerService
         => WriteJson(filePath, Json.SerializeToUtf8<SearchPresetData>(new SearchPresetData() { CustomSearch = SearchPreset.CustomSearch }),
             Resources.Resources.Error024_XSaveFile);
 
-    private void InitConfig(int forceGameVersion)
+    /// <summary>Several instances can start together (tests, second launch) and share the same user file.</summary>
+    private static readonly object ConfigFileLock = new();
+
+    /// <summary>Reads a file that another instance may be reading or replacing at the same time.</summary>
+    private static byte[] ReadSharedFile(string filePath)
     {
-        byte[] configJson;
-        string path = DataDirectory;
-        Directory.CreateDirectory(UserDataDirectory);
-        if (File.Exists(UserConfigPath))
+        using var stream = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        using var memory = new MemoryStream();
+        stream.CopyTo(memory);
+        return memory.ToArray();
+    }
+
+    /// <summary>
+    /// Writes the user configuration through a temporary file, so a reader never sees a half-written file.
+    /// Not being able to persist it must not prevent the application from starting.
+    /// </summary>
+    private static void TryPersistUserConfig(byte[] json)
+    {
+        string temp = UserConfigPath + "." + Environment.ProcessId + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
         {
-            configJson = File.ReadAllBytes(UserConfigPath);
+            Directory.CreateDirectory(UserDataDirectory);
+            WriteJsonFile(temp, json);
+            File.Move(temp, UserConfigPath, overwrite: true);
         }
-        else
+        catch (Exception)
         {
+            try { File.Delete(temp); } catch (Exception) { }
+        }
+    }
+
+    private byte[] ReadConfigBytes()
+    {
+        lock (ConfigFileLock)
+        {
+            try
+            {
+                if (File.Exists(UserConfigPath))
+                {
+                    return ReadSharedFile(UserConfigPath);
+                }
+            }
+            catch (IOException) { } // unreadable user file : the bundled configuration is used instead
+            catch (UnauthorizedAccessException) { }
+
             // One-time migration from versions that stored Config.json beside the executable.
+            string path = DataDirectory;
             string legacyPath = Path.Combine(path, Strings.File.Config);
+            byte[] configJson;
             if (File.Exists(legacyPath))
             {
-                configJson = File.ReadAllBytes(legacyPath);
-                WriteJsonFile(UserConfigPath, configJson);
+                configJson = ReadSharedFile(legacyPath);
             }
             else
             {
@@ -236,9 +271,15 @@ public sealed class DataManagerService
                     throw new FileNotFoundException(Path.Combine(path, Strings.File.DefaultConfig));
                 }
                 configJson = LoadConfiguration(Strings.File.DefaultConfig);
-                WriteJsonFile(UserConfigPath, configJson);
             }
+            TryPersistUserConfig(configJson);
+            return configJson;
         }
+    }
+
+    private void InitConfig(int forceGameVersion)
+    {
+        byte[] configJson = ReadConfigBytes();
 
         Config = Json.Deserialize<ConfigData>(configJson);
 
