@@ -31,6 +31,11 @@ public sealed class DataManagerService
     /// <summary>Folder of the data files, next to the application (whatever the current directory is).</summary>
     internal static string DataDirectory => Path.Combine(AppContext.BaseDirectory, "Data");
 
+    /// <summary>User configuration survives replacing or reinstalling the application.</summary>
+    private static string UserDataDirectory => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Xiletrade");
+    private static string UserConfigPath => Path.Combine(UserDataDirectory, Strings.File.Config);
+
     internal JsonHelper Json { get; private set; }
 
     internal ConfigData Config { get; private set; } // does not use StringCache
@@ -210,18 +215,29 @@ public sealed class DataManagerService
     {
         byte[] configJson;
         string path = DataDirectory;
-        if (File.Exists(Path.Combine(path, Strings.File.Config)))
+        Directory.CreateDirectory(UserDataDirectory);
+        if (File.Exists(UserConfigPath))
         {
-            configJson = LoadConfiguration(Strings.File.Config);
+            configJson = File.ReadAllBytes(UserConfigPath);
         }
         else
         {
-            if (!File.Exists(Path.Combine(path, Strings.File.DefaultConfig)))
+            // One-time migration from versions that stored Config.json beside the executable.
+            string legacyPath = Path.Combine(path, Strings.File.Config);
+            if (File.Exists(legacyPath))
             {
-                throw new FileNotFoundException(Path.Combine(path, Strings.File.DefaultConfig));
+                configJson = File.ReadAllBytes(legacyPath);
+                WriteJsonFile(UserConfigPath, configJson);
             }
-            configJson = LoadConfiguration(Strings.File.DefaultConfig);
-            SaveConfiguration(configJson);
+            else
+            {
+                if (!File.Exists(Path.Combine(path, Strings.File.DefaultConfig)))
+                {
+                    throw new FileNotFoundException(Path.Combine(path, Strings.File.DefaultConfig));
+                }
+                configJson = LoadConfiguration(Strings.File.DefaultConfig);
+                WriteJsonFile(UserConfigPath, configJson);
+            }
         }
 
         Config = Json.Deserialize<ConfigData>(configJson);
@@ -443,7 +459,7 @@ public sealed class DataManagerService
     /// is kept by the updates of Xiletrade, its presets with it.
     /// </summary>
     internal bool SaveSearchPreset()
-        => WriteJson(Path.Combine(DataDirectory, Strings.File.Config), Json.SerializeToUtf8<ConfigData>(Config),
+        => WriteJson(UserConfigPath, Json.SerializeToUtf8<ConfigData>(Config),
             Resources.Resources.Error007_XSaveConfig);
 
     private bool WriteJson(string filePath, byte[] json, string errorTitle)
@@ -462,7 +478,8 @@ public sealed class DataManagerService
 
     internal bool SaveConfiguration(ReadOnlySpan<byte> json)
     {
-        string filePath = Path.Combine(DataDirectory, Strings.File.Config);
+        Directory.CreateDirectory(UserDataDirectory);
+        string filePath = UserConfigPath;
         byte[] configBackup = null;
         try
         {
