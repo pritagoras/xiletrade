@@ -87,7 +87,10 @@ internal sealed class LiveSearchSession : IDisposable
     internal int Number { get; init; }
 
     /// <summary>Name of the preset or search text when it started, null : none ("Live" and its number displayed).</summary>
-    internal string Label { get; init; }
+    internal string Label { get; set; }
+
+    /// <summary>Wait before the first connection : the live searches started together connect one after the other.</summary>
+    internal TimeSpan StartDelay { get; init; }
 
     /// <summary>Human-readable search details displayed by the live tab.</summary>
     internal string SearchDetails { get; init; } = LiveSearchDetails.Unavailable;
@@ -130,6 +133,17 @@ internal sealed class LiveSearchSession : IDisposable
     internal async Task<LiveSearchEnd> RunAsync()
     {
         var attempt = 0;
+        if (StartDelay > TimeSpan.Zero)
+        {
+            try
+            {
+                await Task.Delay(StartDelay, _stop.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException)
+            {
+                return LiveSearchEnd.Stopped;
+            }
+        }
         while (!_stop.IsCancellationRequested)
         {
             var (end, authenticated) = await ListenAsync(_stop.Token).ConfigureAwait(false);
@@ -144,7 +158,8 @@ internal sealed class LiveSearchSession : IDisposable
             }
             try
             {
-                await Task.Delay(_reconnectDelays[attempt++], _stop.Token).ConfigureAwait(false);
+                // a network cut drops them all : not reconnected at the same time
+                await Task.Delay(_reconnectDelays[attempt++] + TimeSpan.FromSeconds(Number - 1), _stop.Token).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {

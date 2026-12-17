@@ -511,16 +511,9 @@
                                                     Command="{Binding DataContext.DeleteSavedLiveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                     CommandParameter="{Binding}"/>
                                             <Button Style="{StaticResource MenuListItem}" HorizontalContentAlignment="Left" Padding="5,0" Height="24"
+                                                    Content="{Binding DisplayName}" ToolTip="{Binding DisplayName}"
                                                     Command="{Binding DataContext.StartSavedLiveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                                    CommandParameter="{Binding}">
-                                                <Button.Content>
-                                                    <MultiBinding StringFormat="{}{0}  ·  {1}  ·  {2}">
-                                                        <Binding Path="Name"/>
-                                                        <Binding Path="GameLabel"/>
-                                                        <Binding Path="League"/>
-                                                    </MultiBinding>
-                                                </Button.Content>
-                                            </Button>
+                                                    CommandParameter="{Binding}"/>
                                         </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>

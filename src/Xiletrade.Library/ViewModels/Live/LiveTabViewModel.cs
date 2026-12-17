@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Xiletrade.Library.Models.Application.LiveSearch;
 using Xiletrade.Library.Models.Poe.Domain;
@@ -28,8 +29,20 @@ public sealed partial class LiveTabViewModel : ViewModelBase
     /// <summary>Number of its live search, from 1 to the maximum.</summary>
     public int Number { get; }
 
-    /// <summary>"Live" and its number, as on its toasts.</summary>
-    public string Header { get; }
+    /// <summary>Tabs of all the live searches, to switch between them.</summary>
+    public IReadOnlyList<LiveTabViewModel> Siblings { get; internal set; }
+
+    /// <summary>The live searches share one place in the tabs of the view : this one is displayed there.</summary>
+    [ObservableProperty]
+    private bool isInStrip;
+
+    /// <summary>Header of that place, with the count of live searches when there are several.</summary>
+    [ObservableProperty]
+    private string header;
+
+    /// <summary>Number and name, on its button to switch to it.</summary>
+    [ObservableProperty]
+    private string chipText;
 
     /// <summary>Its live search is listening : the tab is displayed.</summary>
     [ObservableProperty]
@@ -67,8 +80,11 @@ public sealed partial class LiveTabViewModel : ViewModelBase
         _live = live;
         _restore = restore;
         Number = number;
-        Header = string.Concat(Resources.Resources.Main297_Live, " ", number.ToString());
+        header = Resources.Resources.Main297_Live;
     }
+
+    [RelayCommand]
+    private void Select(object commandParameter) => IsSelected = true;
 
     /// <param name="info">Its live search, null : not listening.</param>
     internal void Update(LiveSearchInfo info)
@@ -76,6 +92,7 @@ public sealed partial class LiveTabViewModel : ViewModelBase
         _criteria = info?.Criteria;
         Url = info?.Url;
         Label = info?.Label;
+        ChipText = info is null ? null : string.Concat(Number.ToString(), " · ", info.Label);
         if (info is not null && string.IsNullOrWhiteSpace(PresetName))
         {
             var title = info.SearchDetails?.Split('\n', 2)[0];

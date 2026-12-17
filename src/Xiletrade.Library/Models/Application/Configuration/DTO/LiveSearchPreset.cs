@@ -14,6 +14,10 @@ public sealed class LiveSearchPreset
     [JsonIgnore]
     public string GameLabel => Poe2 ? "PoE 2" : "PoE 1";
 
+    /// <summary>Text of the preset in the list of the saved live searches.</summary>
+    [JsonIgnore]
+    public string DisplayName => Name + "  ·  " + GameLabel + "  ·  " + League;
+
     [JsonPropertyName("league")]
     public string League { get; set; }
 

@@ -41,6 +41,17 @@ public sealed class LiveSearchDetailsTests
         details.Should().Be("Sin detalle");
     }
 
+    [Fact]
+    public void Stats_Without_Range_Are_Shown()
+    {
+        var query = "{\"stats\":[{\"type\":\"and\",\"filters\":[{\"id\":\"explicit.stat_828533480\"}]},"
+            + "{\"type\":\"not\",\"filters\":[{\"id\":\"explicit.stat_1\",\"value\":{}}]}]}";
+
+        var lines = LiveSearchDetails.Format(Encoding.UTF8.GetBytes(query), StatText, CategoryText).Split(Environment.NewLine);
+
+        lines.Should().Contain("• +25 a la vida máxima").And.Contain("• Sin: explicit.stat_1");
+    }
+
     private static string StatText(string id) => id == "explicit.stat_828533480" ? "+25 a la vida máxima" : null;
 
     private static string CategoryText(string id) => id == "accessory.amulet" ? "Amuletos" : null;

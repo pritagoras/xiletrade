@@ -27,8 +27,8 @@ namespace Xiletrade.Library.Services;
 /// <remarks>
 /// The fetches are limited for all the live searches together : at most one every <see cref="FetchInterval"/>,
 /// none during a fetch, and none when a window of the fetch limits of the api would go over <see cref="MaxFetchUsage"/>
-/// of its maximum (the rest is kept for the price checks, see <see cref="PoeApiService"/>). A live result which can not be fetched is skipped, not queued :
-/// its token expires quickly and the toasts stay fresh.
+/// of its maximum (the rest is kept for the price checks, see <see cref="PoeApiService"/>). Only the newest live result of each
+/// live search waits for a fetch, while its token is valid, and the live searches take turns (see <see cref="LiveFetchQueue{TKey}"/>).
 /// Up to <see cref="MaxSessions"/> live searches together, each one numbered (its toasts show its number) and paused
 /// or stopped alone, or all together (overlay). They share the limits above : more live results, not more requests.
 /// The connections and requests are made by the net service (session cookie, rate limits). Each change of the
@@ -38,7 +38,7 @@ namespace Xiletrade.Library.Services;
 public sealed class LiveSearchService : IDisposable
 {
     /// <summary>Live searches at the same time.</summary>
-    internal const int MaxSessions = 4;
+    internal const int MaxSessions = 12;
 
     /// <summary>Live results kept by live search, listed in its tab.</summary>
     internal const int MaxHistory = 100;
@@ -52,6 +52,10 @@ public sealed class LiveSearchService : IDisposable
 
     private static readonly TimeSpan FetchInterval = TimeSpan.FromSeconds(3);
     private static readonly TimeSpan ToastDuration = TimeSpan.FromSeconds(30);
+    /// <summary>A token is valid about 10 seconds.</summary>
+    private static readonly TimeSpan TokenLifetime = TimeSpan.FromSeconds(8);
+    /// <summary>Time between the first connections of two live searches.</summary>
+    private static readonly TimeSpan ConnectInterval = TimeSpan.FromSeconds(2);
 
     private readonly ILogger<LiveSearchService> _logger;
     private readonly DataManagerService _dm;
@@ -72,9 +76,15 @@ public sealed class LiveSearchService : IDisposable
     private readonly Action<string> _dismissToast;
     private readonly Func<LiveItemViewModel, bool> _tryPin;
 
-    // timestamp (Stopwatch) from which a fetch may start, 1 : fetch running
-    private long _nextFetch;
-    private int _fetching;
+    // results waiting for a fetch, and the loop which fetches them (both under the lock of the queue)
+    private readonly LiveFetchQueue<LiveSearchSession> _queue = new(TokenLifetime);
+    private bool _pumping;
+    // time (Now) from which a fetch may start, used by the loop only
+    private TimeSpan _nextFetch;
+    // time (Now) from which a new live search may connect (under the gate)
+    private TimeSpan _nextConnect;
+
+    private static TimeSpan Now => Stopwatch.GetElapsedTime(0);
 
     // all the live searches paused (overlay) : set again on each one, each one can be paused or resumed alone
     private volatile bool _isPaused;
@@ -163,7 +173,8 @@ public sealed class LiveSearchService : IDisposable
     /// <summary>
     /// Starts the live search of a link of the trade site : the link already has the league and the id of the search.
     /// </summary>
-    public Task<bool> StartFromLinkAsync(string text)
+    /// <param name="name">Name of its saved preset, null : title of the search.</param>
+    public Task<bool> StartFromLinkAsync(string text, string name = null)
     {
         if (!TradeLink.TryParse(text, out var link))
         {
@@ -185,16 +196,12 @@ public sealed class LiveSearchService : IDisposable
         var key = System.Text.Encoding.UTF8.GetBytes("link:" + link.League + "/" + link.Id);
         if (!CanStart(key))
         {
-            if (GetSessions().Length >= MaxSessions)
-            {
-                Notify("Ya hay " + MaxSessions + " live searches abiertos, pará uno primero.", NotificationStatus.Warning);
-            }
             return Task.FromResult(false);
         }
         var details = TradeLink.TryDecodeQuery(link.Id, out var query)
             ? GetSearchDetails(query)
             : LiveSearchDetails.Unavailable;
-        var label = GetSearchTitle(details) ?? "Link " + link.League;
+        var label = string.IsNullOrWhiteSpace(name) ? GetSearchTitle(details) ?? "Link " + link.League : name;
         return Task.FromResult(Listen(key, link.Id, link.League, label, null, details, text.Trim()));
     }
 
@@ -244,6 +251,19 @@ public sealed class LiveSearchService : IDisposable
             return false;
         }
 
+        // the live search takes the name at once
+        lock (_gate)
+        {
+            foreach (var session in _sessions)
+            {
+                if (session.Number == number)
+                {
+                    session.Label = name;
+                }
+            }
+        }
+        SendState();
+
         WeakReferenceMessenger.Default.Send(new LiveSearchPresetsChangedMessage(_dm.SearchPreset.LiveSearch));
         Notify("Búsqueda guardada: " + name, NotificationStatus.Success);
         return true;
@@ -282,7 +302,7 @@ public sealed class LiveSearchService : IDisposable
         }
         if (!string.IsNullOrWhiteSpace(preset.Link))
         {
-            return StartFromLinkAsync(preset.Link);
+            return StartFromLinkAsync(preset.Link, preset.Name);
         }
         if (preset.Query is not { Length: > 0 })
         {
@@ -352,11 +372,15 @@ public sealed class LiveSearchService : IDisposable
                 return false;
             }
             var number = GetFreeNumber();
+            var now = Now;
+            var connectAt = _nextConnect > now ? _nextConnect : now;
+            _nextConnect = connectAt + ConnectInterval;
             session = new LiveSearchSession(_net, Strings.Api.Live + league + "/" + searchId, Strings.Api.Fetch,
                 Strings.Api.GetSearchPage(league, searchId) + "/live", searchId,
                 MaxResultsPerMinute, OnResult, OnAuthenticated, OnTooBroad, _logger)
             {
                 Number = number,
+                StartDelay = connectAt - now,
                 Label = string.IsNullOrWhiteSpace(label) ? null : label,
                 Query = query,
                 League = league,
@@ -378,18 +402,17 @@ public sealed class LiveSearchService : IDisposable
     // a free place and not the same search as a running one (told to the user)
     private bool CanStart(byte[] query)
     {
+        bool full;
         lock (_gate)
         {
-            if (_sessions.Count >= MaxSessions)
-            {
-                return false;
-            }
-            if (!IsStarted(query))
+            full = _sessions.Count >= MaxSessions;
+            if (!full && !IsStarted(query))
             {
                 return true;
             }
         }
-        Notify(Resources.Resources.Main312_LiveDuplicate, NotificationStatus.Warning);
+        Notify(full ? "Ya hay " + MaxSessions + " live searches abiertos, pará uno primero."
+            : Resources.Resources.Main312_LiveDuplicate, NotificationStatus.Warning);
         return false;
     }
 
@@ -587,27 +610,95 @@ public sealed class LiveSearchService : IDisposable
         }
     }
 
-    // called by the receive loop of a session : fetched now or skipped
+    // called by the receive loop of a session : waits for its turn
     private void OnResult(LiveSearchSession session, string token)
     {
-        var now = Stopwatch.GetTimestamp();
-        var skip = session.IsPaused ? "paused"
-            : now < Volatile.Read(ref _nextFetch) ? "interval"
-            : _net.GetFetchWait(1, MaxFetchUsage) > TimeSpan.Zero ? "rate limit"
-            : Interlocked.CompareExchange(ref _fetching, 1, 0) is not 0 ? "fetch running"
-            : null;
-        if (skip is not null)
+        if (session.IsPaused)
         {
-#if DEBUG
-            _logger.LogDebug("Live search {Number} : result {Count} skipped, {Reason}", session.Number, session.ResultCount, skip);
-#endif
-            return; // the next results will be fresher
+            return;
         }
+        lock (_queue)
+        {
+            _queue.Add(session, token, Now);
+            if (_pumping)
+            {
+                return;
+            }
+            _pumping = true;
+        }
+        _ = PumpAsync();
+    }
+
+    // one fetch at a time, until no result is waiting
+    private async Task PumpAsync()
+    {
+        try
+        {
+            while (true)
+            {
+                var wait = _nextFetch - Now;
+                var limit = _net.GetFetchWait(1, MaxFetchUsage);
+                if (limit > wait)
+                {
+                    wait = limit;
+                }
+                if (wait > TimeSpan.Zero)
+                {
+                    lock (_queue)
+                    {
+                        _queue.DropExpired(Now);
+                        if (_queue.Count is 0)
+                        {
+                            _pumping = false;
+                            return;
+                        }
+                    }
+                    await Task.Delay(wait < TimeSpan.FromMilliseconds(500) ? wait : TimeSpan.FromMilliseconds(500)).ConfigureAwait(false);
+                    continue;
+                }
+
+                LiveSearchSession session;
+                string token;
+                lock (_queue)
+                {
+                    if (!_queue.TryTake(Now, out session, out token))
+                    {
+                        _pumping = false;
+                        return;
+                    }
+                }
+                bool listening;
+                lock (_gate)
+                {
+                    listening = _sessions.Contains(session);
+                }
+                if (!listening)
+                {
+                    lock (_queue)
+                    {
+                        _queue.Forget(session);
+                    }
+                    continue;
+                }
+                if (session.IsPaused)
+                {
+                    continue;
+                }
 #if DEBUG
-        _logger.LogDebug("Live search {Number} : result {Count} fetched", session.Number, session.ResultCount);
+                _logger.LogDebug("Live search {Number} : result fetched", session.Number);
 #endif
-        Volatile.Write(ref _nextFetch, now + (long)(FetchInterval.TotalSeconds * Stopwatch.Frequency));
-        _ = FetchAsync(session, token);
+                _nextFetch = Now + FetchInterval;
+                await FetchAsync(session, token).ConfigureAwait(false);
+            }
+        }
+        catch (Exception)
+        {
+            // the next live result starts the loop again
+            lock (_queue)
+            {
+                _pumping = false;
+            }
+        }
     }
 
     private async Task FetchAsync(LiveSearchSession session, string token)
@@ -655,10 +746,6 @@ public sealed class LiveSearchService : IDisposable
                 session.FetchErrorShown = true;
                 Notify(session, Resources.Resources.Error008_XFetch + " : " + ex.Message, NotificationStatus.Warning);
             }
-        }
-        finally
-        {
-            Volatile.Write(ref _fetching, 0);
         }
     }
 

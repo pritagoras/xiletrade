@@ -79,6 +79,7 @@ internal static class LiveSearchDetails
             {
                 continue;
             }
+            var excluded = ReadString(group, "type") is "not";
             foreach (var filter in filters.EnumerateArray())
             {
                 if (TryGet(filter, "disabled", out var disabled) && disabled.ValueKind is JsonValueKind.True)
@@ -88,12 +89,13 @@ internal static class LiveSearchDetails
                 var id = ReadString(filter, "id");
                 var value = ReadPath(filter, "value");
                 var range = FormatRange(value);
-                if (id is null || range is "sin límite")
+                if (id is null)
                 {
                     continue;
                 }
                 var text = statText?.Invoke(id);
-                lines.Add("• " + (string.IsNullOrWhiteSpace(text) ? id : text) + ": " + range);
+                lines.Add("• " + (excluded ? "Sin: " : "") + (string.IsNullOrWhiteSpace(text) ? id : text)
+                    + (range is "sin límite" ? "" : ": " + range));
             }
         }
         return lines;
