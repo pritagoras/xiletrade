@@ -2,7 +2,7 @@ name: Build personal
 
 on:
   push:
-    branches: [link-y-vendedor]
+    branches: [link-y-vendedor, feature/live-search-manager]
   workflow_dispatch:
 
 permissions:
