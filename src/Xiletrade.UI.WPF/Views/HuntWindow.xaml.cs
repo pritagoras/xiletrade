@@ -96,7 +96,7 @@ public partial class HuntWindow : Window
             Status.Text = rows.Length is 0
                 ? "No hay nada con esos filtros. Ampliá el rango o bajá el mínimo de publicados."
                 : league + " · 1 div = " + list.Rates.ExaltedPerDivine.ToString("0", CultureInfo.InvariantCulture)
-                    + " ex · Los valores son de poe.ninja: tocá Verificar antes de comprar.";
+                    + " ex · Ronda de " + rows.Length + " ítems. El porcentaje es una señal heurística de tendencia y liquidez, no una probabilidad de ganancia. Verificá en Trade antes de comprar.";
         }
         catch (Exception ex)
         {
