@@ -300,6 +300,7 @@ public sealed class LiveSearchService : IDisposable
         var isPoe2 = _dm.Config.Options.GameVersion is 1;
         var presets = GetSavedPresets().Where(x => x is not null && x.Poe2 == isPoe2).ToArray();
         var started = 0;
+        var attempted = 0;
         foreach (var preset in presets)
         {
             lock (_gate)
@@ -310,10 +311,11 @@ public sealed class LiveSearchService : IDisposable
                 }
             }
 
-            if (started > 0)
+            if (attempted > 0)
             {
                 await Task.Delay(TimeSpan.FromSeconds(3)).ConfigureAwait(false);
             }
+            attempted++;
 
             if (await StartPresetAsync(preset).ConfigureAwait(false))
             {
