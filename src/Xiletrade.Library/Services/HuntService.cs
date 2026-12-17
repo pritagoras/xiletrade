@@ -132,9 +132,21 @@ public sealed class HuntService(DataManagerService dm, INetService net, LiveSear
     {
         var pool = items.Where(i => i.Value >= min && i.Value <= max && i.Listings >= minListings)
             .DistinctBy(i => i.Name).ToArray();
-        random.Shuffle(pool);
+        var freshPool = previousRound is { Count: > 0 }
+            ? pool.Where(i => !previousRound.Contains(i.Name)).ToArray()
+            : pool;
+        var sampled = SampleAcrossCategories(freshPool, count, random);
+        if (sampled.Count < count)
+        {
+            var selected = sampled.Select(i => i.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            sampled.AddRange(SampleAcrossCategories(pool.Where(i => !selected.Contains(i.Name)).ToArray(), count - sampled.Count, random));
+        }
+        return [.. sampled.OrderByDescending(i => i.Attractiveness)];
+    }
 
-        // Sample across categories instead of letting the largest category dominate every round.
+    private static List<HuntCandidate> SampleAcrossCategories(HuntCandidate[] pool, int count, Random random)
+    {
+        random.Shuffle(pool);
         var groups = pool.GroupBy(i => i.Category ?? string.Empty)
             .Select(g => g.ToArray()).ToArray();
         random.Shuffle(groups);
@@ -152,15 +164,7 @@ public sealed class HuntService(DataManagerService dm, INetService net, LiveSear
             }
             if (!added) break;
         }
-
-        if (previousRound is { Count: > 0 })
-        {
-            var fresh = sampled.Where(i => !previousRound.Contains(i.Name)).ToList();
-            if (fresh.Count < count)
-                fresh.AddRange(sampled.Where(i => previousRound.Contains(i.Name)).Take(count - fresh.Count));
-            sampled = fresh;
-        }
-        return [.. sampled.OrderByDescending(i => i.Attractiveness)];
+        return sampled;
     }
 
     internal static double? Median(IReadOnlyList<double> values)
