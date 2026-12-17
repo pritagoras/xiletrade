@@ -512,6 +512,13 @@ public sealed partial class CustomSearchViewModel : ViewModelBase
         _live.DeletePreset(preset);
     }
 
+    [RelayCommand]
+    private async Task StartAllSavedLive()
+    {
+        IsLivePresetMenuOpen = false;
+        await _live.StartAllSavedPresetsAsync();
+    }
+
     // criteria of the form, given back by the dot of the tab of the live search
     private LiveSearchCriteria GetLiveCriteria()
     {
