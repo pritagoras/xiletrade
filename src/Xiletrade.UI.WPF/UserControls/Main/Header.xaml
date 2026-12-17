@@ -317,6 +317,7 @@ VirtualizingStackPanel.IsVirtualizing="True" VirtualizingStackPanel.Virtualizati
                         </Image>
                     </StackPanel>
                 </Button>
+                <Button x:Name="btnHunt" Margin="0,0,8,0" Height="20" MinWidth="48" Padding="5,0" Content="Cazar" ToolTip="Generar una ronda manual de oportunidades" Click="btnHunt_Click" Cursor="Hand"/>
                 <Button x:Name="btnDust" Margin="0,0,0,0" Height="20" Cursor="Hand" IsHitTestVisible="False" Visibility="{Binding Form.Visible.BtnDust, Converter={StaticResource bool2VisibilityConverter}}">
                     <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Orientation="Horizontal">
                         <Image Source="{StaticResource ImgDust}" VerticalAlignment="Center"/>

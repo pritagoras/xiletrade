@@ -15,4 +15,9 @@ public sealed class SearchPresetData
     [JsonPropertyName("custom_search")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public CustomSearchPreset[] CustomSearch { get; set; } = null;
+
+    /// <summary>Saved live searches, kept with the user configuration.</summary>
+    [JsonPropertyName("live_search")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LiveSearchPreset[] LiveSearch { get; set; } = null;
 }

@@ -1,4 +1,5 @@
 ﻿using System.Windows.Controls;
+using Xiletrade.UI.WPF.Views;
 
 namespace Xiletrade.UI.WPF.UserControls.Main
 {
@@ -11,5 +12,8 @@ namespace Xiletrade.UI.WPF.UserControls.Main
         {
             InitializeComponent();
         }
+
+        private void btnHunt_Click(object sender, System.Windows.RoutedEventArgs e)
+            => HuntWindow.Open();
     }
 }

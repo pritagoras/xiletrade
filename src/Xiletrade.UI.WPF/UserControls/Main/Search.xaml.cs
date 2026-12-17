@@ -24,4 +24,21 @@ public partial class Search : UserControl
             Keyboard.ClearFocus();
         }
     }
+
+    private void Hunt_Click(object sender, System.Windows.RoutedEventArgs e) => Xiletrade.UI.WPF.Views.HuntWindow.Open();
+
+    private async void PasteLink_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        string text = null;
+        try
+        {
+            text = System.Windows.Clipboard.GetText();
+        }
+        catch (System.Runtime.InteropServices.COMException)
+        {
+            // clipboard held by another program : told as an empty link
+        }
+        var live = (Xiletrade.Library.Services.LiveSearchService)App.Services.GetService(typeof(Xiletrade.Library.Services.LiveSearchService));
+        await live.StartFromLinkAsync(text);
+    }
 }

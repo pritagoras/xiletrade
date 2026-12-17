@@ -480,11 +480,48 @@
                 <Button Margin="6,0,0,0" Style="{StaticResource IconActionButton}" Tag="{StaticResource StopIcon}" Foreground="{StaticResource LiveStopBrush}"
                         Command="{Binding StopLiveAllCommand}" ToolTip="{ext:Localization Main315_LiveStopAll}"/>
             </StackPanel>
+            <!-- live search of the link of the trade site copied in the clipboard -->
+            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Cursor="Hand" Focusable="False" Template="{StaticResource ColoredActionButton}"
+                    Background="{StaticResource TradeLiveBrush}" BorderBrush="{StaticResource TradeLiveBorderBrush}" Content="Pegar link"
+                    ToolTip="Copiá el link de una búsqueda de poe trade y tocá acá para abrirla en live search" Click="PasteLink_Click"/>
+            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Cursor="Hand" Focusable="False" Template="{StaticResource ColoredActionButton}"
+                    Background="{StaticResource TradeLiveBrush}" BorderBrush="{StaticResource TradeLiveBorderBrush}" Content="Caza"
+                    ToolTip="Buscar items para comprar barato y revender" Click="Hunt_Click"/>
             <!-- new live search of the criteria, while the limit is not reached (the ones listening have their tab) -->
             <Button DockPanel.Dock="Right" Cursor="Hand" Focusable="False" Template="{StaticResource ColoredActionButton}"
                     Background="{StaticResource TradeLiveBrush}" BorderBrush="{StaticResource TradeLiveBorderBrush}" Content="{ext:Localization Main321_OpenLive}"
                     Command="{Binding StartLiveCommand}" ToolTip="{ext:Localization Main304_LiveTip}"
                     Visibility="{Binding CanStartLive, Converter={StaticResource bool2VisibilityConverter}}"/>
+            <Grid DockPanel.Dock="Right" Margin="6,0,0,0">
+                <ToggleButton x:Name="LivePresetButton" Style="{StaticResource PresetActionToggle}" Tag="{StaticResource PresetListIcon}"
+                              ToolTip="Búsquedas live guardadas" IsChecked="{Binding IsLivePresetMenuOpen, Mode=TwoWay}"/>
+                <Popup IsOpen="{Binding IsLivePresetMenuOpen}" PlacementTarget="{Binding ElementName=LivePresetButton}" Placement="Bottom"
+                       DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}" StaysOpen="False" AllowsTransparency="True">
+                    <Border MinWidth="250" MaxWidth="330" Background="{DynamicResource WindowBackgroundBrush}"
+                            BorderBrush="{DynamicResource WindowBorderBrush}" BorderThickness="1" Padding="4">
+                        <StackPanel>
+                            <TextBlock Margin="5,3" Foreground="{StaticResource GrayForegoundBrush}" Text="Sin búsquedas guardadas"
+                                       Visibility="{Binding HasLiveSearchPresets, Converter={StaticResource inverseBool2VisibilityConverter}}"/>
+                            <ItemsControl ItemsSource="{Binding LiveSearchPresets}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="2">
+                                            <Button DockPanel.Dock="Right" Width="22" Height="24" Style="{StaticResource MenuListDeleteItem}"
+                                                    Tag="{StaticResource PresetDeleteIcon}" ToolTip="Eliminar preset"
+                                                    Command="{Binding DataContext.DeleteSavedLiveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                            <Button Style="{StaticResource MenuListItem}" HorizontalContentAlignment="Left" Padding="5,0" Height="24"
+                                                    Content="{Binding DisplayName}" ToolTip="{Binding DisplayName}"
+                                                    Command="{Binding DataContext.StartSavedLiveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                    CommandParameter="{Binding}"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </Grid>
         </DockPanel>
 
         <!-- results -->

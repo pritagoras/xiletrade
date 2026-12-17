@@ -1,0 +1,32 @@
+name: Build personal
+
+on:
+  push:
+    branches: [link-y-vendedor]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Test
+        working-directory: src
+        run: dotnet test -c Release --filter-not-namespace "Xiletrade.Test.Exploratory*"
+
+      - name: Publish
+        run: dotnet publish src/Xiletrade.UI.WPF/Xiletrade.UI.WPF.csproj -c Release -r win-x64 -o Xiletrade-app
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Xiletrade-con-links
+          path: Xiletrade-app
