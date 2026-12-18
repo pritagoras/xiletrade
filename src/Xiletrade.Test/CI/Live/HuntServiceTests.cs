@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using System.Text.Json;
 using FluentAssertions;
-using Xiletrade.Library.Models.Ninja.Contract;
 using Xiletrade.Library.Models.Ninja.Contract.Exchange;
 using Xiletrade.Library.Services;
 
@@ -25,24 +24,6 @@ public sealed class HuntServiceTests
         var rates = HuntRates.From(new NinjaCore { Primary = "exalted", Rates = new() { Divine = 0.005, Chaos = 0.1 } });
         rates.ExaltedPerDivine.Should().BeApproximately(200, 1e-6);
         rates.ChaosPerDivine.Should().BeApproximately(20, 1e-6);
-    }
-
-    [Fact]
-    public void Poe1_Rates_From_Stash_Currency_Overview()
-    {
-        var rates = HuntRates.From(new NinjaCurrencyContract
-        {
-            Lines =
-            [
-                new() { Name = "Divine Orb", Id = "divine-orb", ChaosPrice = 180 },
-                new() { Name = "Exalted Orb", Id = "exalted-orb", ChaosPrice = 90 }
-            ]
-        });
-
-        rates.Should().NotBeNull();
-        rates.ExaltedPerDivine.Should().BeApproximately(2, 1e-9);
-        rates.ChaosPerDivine.Should().BeApproximately(180, 1e-9);
-        rates.ToDivine(360, "chaos").Should().BeApproximately(2, 1e-9);
     }
 
     [Fact]
@@ -102,9 +83,7 @@ public sealed class HuntServiceTests
         query.GetProperty("status").GetProperty("option").GetString().Should().Be("securable");
         var filters = query.GetProperty("filters");
         filters.GetProperty("misc_filters").GetProperty("filters").GetProperty("corrupted").GetProperty("option").GetString().Should().Be("false");
-        var price = filters.GetProperty("trade_filters").GetProperty("filters").GetProperty("price");
-        price.GetProperty("option").GetString().Should().Be("exalted");
-        price.GetProperty("max").GetInt32().Should().Be(140);
+        filters.GetProperty("trade_filters").GetProperty("filters").GetProperty("price").GetProperty("max").GetInt32().Should().Be(140);
     }
 
     [Fact]

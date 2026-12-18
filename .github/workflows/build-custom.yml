@@ -2,9 +2,9 @@ name: Build personal
 
 on:
   push:
-    branches: [link-y-vendedor, feature/live-search-manager]
+    branches: [link-y-vendedor, feature/live-search-manager, feature/poe1-integration-parity]
   pull_request:
-    branches: [link-y-vendedor]
+    branches: [link-y-vendedor, feature/poe1-integration-parity]
   workflow_dispatch:
 
 permissions:
