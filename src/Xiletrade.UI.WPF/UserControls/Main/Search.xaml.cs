@@ -25,8 +25,6 @@ public partial class Search : UserControl
         }
     }
 
-    private void Hunt_Click(object sender, System.Windows.RoutedEventArgs e) => Xiletrade.UI.WPF.Views.HuntWindow.Open();
-
     private async void PasteLink_Click(object sender, System.Windows.RoutedEventArgs e)
     {
         string text = null;
