@@ -484,9 +484,6 @@
             <Button DockPanel.Dock="Right" Margin="6,0,0,0" Cursor="Hand" Focusable="False" Template="{StaticResource ColoredActionButton}"
                     Background="{StaticResource TradeLiveBrush}" BorderBrush="{StaticResource TradeLiveBorderBrush}" Content="Pegar link"
                     ToolTip="Copiá el link de una búsqueda de poe trade y tocá acá para abrirla en live search" Click="PasteLink_Click"/>
-            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Cursor="Hand" Focusable="False" Template="{StaticResource ColoredActionButton}"
-                    Background="{StaticResource TradeLiveBrush}" BorderBrush="{StaticResource TradeLiveBorderBrush}" Content="Caza"
-                    ToolTip="Buscar items para comprar barato y revender" Click="Hunt_Click"/>
             <!-- new live search of the criteria, while the limit is not reached (the ones listening have their tab) -->
             <Button DockPanel.Dock="Right" Cursor="Hand" Focusable="False" Template="{StaticResource ColoredActionButton}"
                     Background="{StaticResource TradeLiveBrush}" BorderBrush="{StaticResource TradeLiveBorderBrush}" Content="{ext:Localization Main321_OpenLive}"
