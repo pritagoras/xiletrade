@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Xiletrade.Library.Models.Application.Notification;
 using Xiletrade.Library.Models.Ninja.Contract;
+using Xiletrade.Library.Models.Ninja.Contract;
 using Xiletrade.Library.Models.Ninja.Contract.Exchange;
 using Xiletrade.Library.Models.Poe.Contract;
 using Xiletrade.Library.Services.Interface;
@@ -29,6 +30,18 @@ public sealed record HuntRates(double ExaltedPerDivine, double ChaosPerDivine)
             "chaos" when div > 0 && ex > 0 => new(ex / div, 1 / div),
             _ => null
         };
+    }
+
+    /// <summary>PoE 1 rates from poe.ninja's stash currency overview, both quoted in chaos.</summary>
+    internal static HuntRates From(NinjaCurrencyContract contract)
+    {
+        var divine = contract?.Lines?.FirstOrDefault(x =>
+            string.Equals(x.Name, "Divine Orb", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(x.Id, "divine-orb", StringComparison.OrdinalIgnoreCase))?.ChaosPrice ?? 0;
+        var exalted = contract?.Lines?.FirstOrDefault(x =>
+            string.Equals(x.Name, "Exalted Orb", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(x.Id, "exalted-orb", StringComparison.OrdinalIgnoreCase))?.ChaosPrice ?? 0;
+        return divine > 0 && exalted > 0 ? new(divine / exalted, divine) : null;
     }
 
     /// <summary>Value in divines, null for a currency which can not be converted.</summary>
@@ -73,48 +86,93 @@ public sealed class HuntService(DataManagerService dm, INetService net, LiveSear
     ];
 
     private readonly Dictionary<string, (DateTime At, NinjaItemTwoContract Data)> _cache = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, (DateTime At, NinjaItemContract Data)> _cacheOne = new(StringComparer.Ordinal);
+    private (DateTime At, HuntRates Rates)? _ratesOne;
+    public bool IsPoe2 => dm.Config.Options.GameVersion is 1;
+
+    private static readonly IReadOnlyList<(string Label, string[] Types)> Poe1Categories =
+    [
+        ("Todas", ["UniqueWeapon", "UniqueArmour", "UniqueAccessory", "UniqueFlask", "UniqueJewel", "ForbiddenJewel", "UniqueTincture", "UniqueRelic", "ClusterJewel", "UniqueMap"]),
+        ("Armas", ["UniqueWeapon"]),
+        ("Armaduras", ["UniqueArmour"]),
+        ("Anillos, amuletos y cinturones", ["UniqueAccessory"]),
+        ("Joyas", ["UniqueJewel", "ForbiddenJewel", "ClusterJewel"]),
+        ("Flasks", ["UniqueFlask"]),
+        ("Tinctures", ["UniqueTincture"]),
+        ("Reliquias", ["UniqueRelic"]),
+        ("Mapas únicos", ["UniqueMap"])
+    ];
+
+    public static IReadOnlyList<(string Label, string[] Types)> GetCategories(bool isPoe2)
+        => isPoe2 ? Categories : Poe1Categories;
 
     public async Task<HuntList> LoadAsync(string[] types, string league)
     {
-        if (dm.Config.Options.GameVersion is not 1)
-        {
-            throw new InvalidOperationException("La caza es para PoE 2: cambiá el juego en la configuración.");
-        }
-        HuntRates rates = null;
         var items = new List<HuntCandidate>();
-        foreach (var type in types)
+        HuntRates rates;
+        if (IsPoe2)
         {
-            var url = Strings.Api.NinjaItem + league.Replace(" ", "+") + "&type=" + type;
-            if (!_cache.TryGetValue(url, out var entry) || DateTime.UtcNow - entry.At > TimeSpan.FromMinutes(10))
+            rates = null;
+            foreach (var type in types)
             {
-                var body = await net.SendHTTPBytes(url, Client.Ninja);
-                var data = body.Length > 0 ? dm.Json.Deserialize<NinjaItemTwoContract>(body) : null;
-                if (data is null)
+                var url = Strings.Api.NinjaItem + league.Replace(" ", "+") + "&type=" + type;
+                if (!_cache.TryGetValue(url, out var entry) || DateTime.UtcNow - entry.At > TimeSpan.FromMinutes(10))
                 {
-                    continue;
+                    var body = await net.SendHTTPBytes(url, Client.Ninja);
+                    var data = body.Length > 0 ? dm.Json.Deserialize<NinjaItemTwoContract>(body) : null;
+                    if (data is null) continue;
+                    _cache[url] = entry = (DateTime.UtcNow, data);
                 }
-                _cache[url] = entry = (DateTime.UtcNow, data);
-            }
-            var typeRates = HuntRates.From(entry.Data.Core);
-            if (typeRates is null)
-            {
-                continue;
-            }
-            rates ??= typeRates;
-            foreach (var line in entry.Data.Line ?? [])
-            {
-                var value = typeRates.ToDivine(line.PrimaryValue, entry.Data.Core.Primary);
-                if (!line.Corrupted && value > 0 && !string.IsNullOrEmpty(line.Name))
+                var typeRates = HuntRates.From(entry.Data.Core);
+                if (typeRates is null) continue;
+                rates ??= typeRates;
+                foreach (var line in entry.Data.Line ?? [])
                 {
-                    items.Add(new(line.Name, line.BaseType, value.Value, line.ListingCount, line.Sparkline?.TotalChange, line.Category ?? type));
+                    var value = typeRates.ToDivine(line.PrimaryValue, entry.Data.Core.Primary);
+                    if (!line.Corrupted && value is > 0 && !string.IsNullOrEmpty(line.Name))
+                        items.Add(new(line.Name, line.BaseType, value.Value, line.ListingCount, line.Sparkline?.TotalChange, line.Category ?? type));
                 }
             }
         }
+        else
+        {
+            rates = await LoadPoe1RatesAsync(league);
+            foreach (var type in types)
+            {
+                var url = Strings.Api.NinjaItem + league.Replace(" ", "+") + "&type=" + type;
+                if (!_cacheOne.TryGetValue(url, out var entry) || DateTime.UtcNow - entry.At > TimeSpan.FromMinutes(10))
+                {
+                    var body = await net.SendHTTPBytes(url, Client.Ninja);
+                    var data = body.Length > 0 ? dm.Json.Deserialize<NinjaItemContract>(body) : null;
+                    if (data is null) continue;
+                    _cacheOne[url] = entry = (DateTime.UtcNow, data);
+                }
+                foreach (var line in entry.Data.Lines ?? [])
+                {
+                    var value = line.DivinePrice > 0 ? line.DivinePrice : rates.ToDivine(line.ChaosPrice, "chaos");
+                    if (!line.Corrupted && value is > 0 && !string.IsNullOrEmpty(line.Name))
+                        items.Add(new(line.Name, line.BaseType, value.Value, line.ListingCount, line.SparkLine?.TotalChange, type));
+                }
+            }
+        }
+
         if (rates is null)
-        {
             throw new InvalidOperationException("poe.ninja no tiene precios para " + league + ". Fijate qué liga tenés elegida en Xiletrade.");
-        }
         return new(league, rates, items);
+    }
+
+    private async Task<HuntRates> LoadPoe1RatesAsync(string league)
+    {
+        if (_ratesOne is { } cached && DateTime.UtcNow - cached.At <= TimeSpan.FromMinutes(10))
+            return cached.Rates;
+
+        var url = Strings.Api.NinjaCurrencyOverviewOne + league.Replace(" ", "+") + "&type=Currency";
+        var body = await net.SendHTTPBytes(url, Client.Ninja);
+        var data = body.Length > 0 ? dm.Json.Deserialize<NinjaCurrencyContract>(body) : null;
+        var rates = HuntRates.From(data);
+        if (rates is not null)
+            _ratesOne = (DateTime.UtcNow, rates);
+        return rates;
     }
 
     /// <summary>0-100 market signal based on recent price change and listing liquidity.</summary>
@@ -210,6 +268,7 @@ public sealed class HuntService(DataManagerService dm, INetService net, LiveSear
                 w.WriteStartObject("trade_filters");
                 w.WriteStartObject("filters");
                 w.WriteStartObject("price");
+                w.WriteString("option", "exalted");
                 w.WriteNumber("max", max);
                 w.WriteEndObject();
                 w.WriteEndObject();

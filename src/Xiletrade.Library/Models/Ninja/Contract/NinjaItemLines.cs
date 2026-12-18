@@ -1,4 +1,5 @@
 ﻿using System.Text.Json.Serialization;
+using Xiletrade.Library.Models.Ninja.Contract.Exchange;
 
 namespace Xiletrade.Library.Models.Ninja.Contract;
 
@@ -9,6 +10,18 @@ public sealed class NinjaItemLines
 
     [JsonPropertyName("name")]
     public string Name { get; set; } = null;
+
+    [JsonPropertyName("baseType")]
+    public string BaseType { get; set; }
+
+    [JsonPropertyName("listingCount")]
+    public int ListingCount { get; set; }
+
+    [JsonPropertyName("corrupted")]
+    public bool Corrupted { get; set; }
+
+    [JsonPropertyName("sparkLine")]
+    public NinjaSparkLine SparkLine { get; set; }
 
     [JsonPropertyName("icon")]
     public string Icon { get; set; } = null;

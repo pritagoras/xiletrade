@@ -20,12 +20,12 @@ public partial class HuntWindow : Window
     private readonly HashSet<string> _previousRoundNames = new(StringComparer.OrdinalIgnoreCase);
 
     private readonly HuntService _service = App.Services.GetRequiredService<HuntService>();
+    private bool _categoriesPoe2;
 
     private HuntWindow()
     {
         InitializeComponent();
-        Category.ItemsSource = HuntService.Categories.Select(c => c.Label).ToArray();
-        Category.SelectedIndex = 0;
+        RefreshCategories(_service.IsPoe2);
         ValueCurrency.SelectedIndex = 0;
         UpdateCurrencyLabels();
     }
@@ -39,6 +39,13 @@ public partial class HuntWindow : Window
         }
         _current.Show();
         _current.Activate();
+    }
+
+    private void RefreshCategories(bool isPoe2)
+    {
+        Category.ItemsSource = HuntService.GetCategories(isPoe2).Select(c => c.Label).ToArray();
+        Category.SelectedIndex = 0;
+        _categoriesPoe2 = isPoe2;
     }
 
     private static bool TryNumber(TextBox box, out double value)
@@ -82,11 +89,15 @@ public partial class HuntWindow : Window
             return;
         }
         var league = form.League[form.LeagueIndex];
+        var isPoe2 = _service.IsPoe2;
+        if (_categoriesPoe2 != isPoe2)
+            RefreshCategories(isPoe2);
+        var categories = HuntService.GetCategories(isPoe2);
         SearchButton.IsEnabled = false;
         Status.Text = "Preparando una nueva ronda desde poe.ninja...";
         try
         {
-            var list = await _service.LoadAsync(HuntService.Categories[Category.SelectedIndex].Types, league);
+            var list = await _service.LoadAsync(categories[Category.SelectedIndex].Types, league);
             var isExalted = ValueCurrency.SelectedIndex is 1;
             var (minDivine, maxDivine) = HuntService.ToDivineRange(min, max, isExalted, list.Rates);
             var rows = HuntService.Pick(list.Items, minDivine, maxDivine, (int)Math.Min(listings, int.MaxValue), 25, _random, _previousRoundNames)
