@@ -24,6 +24,9 @@ public sealed class TradeLinkTests
     }
 
     [Theory]
+    [InlineData("https://www.pathofexile.com/trade/search/Standard/abc/live", false, "Standard", "abc")]
+    [InlineData("https://es.pathofexile.com/trade/search/Hardcore%20Trade/xyz_12", false, "Hardcore Trade", "xyz_12")]
+    [InlineData("https://pathofexile2.com/trade/search/poe2/Standard/abc_12/live", true, "Standard", "abc_12")]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("hola")]
