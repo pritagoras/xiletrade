@@ -48,7 +48,7 @@ public sealed record TradeLink(bool IsPoe2, string League, string Id)
             poe2 = true;
             leagueIndex = 3;
         }
-        else if (count is 4 && parts[0] is "trade" && parts[1] is "search")
+        else if (count is 4 && !isPoe2TradeHost && parts[0] is "trade" && parts[1] is "search")
         {
             poe2 = false;
             leagueIndex = 2;
