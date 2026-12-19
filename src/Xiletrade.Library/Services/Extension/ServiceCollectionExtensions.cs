@@ -66,7 +66,7 @@ public static class ServiceCollectionExtensions
             .AddSingleton<PoeApiService>()
             .AddSingleton<LiveSearchService>()
             .AddSingleton<SellerService>()
-            .AddSingleton<HuntService>()
+            // HuntService remains in source for future work, but is intentionally not registered or exposed.
             .AddSingleton<PoeNinjaService>()
             .AddSingleton<LocalizationService>()
             .AddSingleton<FeatureProvider>()
