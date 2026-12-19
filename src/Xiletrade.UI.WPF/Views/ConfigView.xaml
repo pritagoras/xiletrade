@@ -664,7 +664,7 @@
                     </TabItem>
                 </TabControl>
             </Grid>
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,15" Height="27" Width="418">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,15" Height="27" Width="578">
                 <Button x:Name="btnSave" Content="{ext:Localization Config002_btnSave}" HorizontalAlignment="Left" Margin="0,0,0,0" Width="120" Height="27" Command="{Binding SaveConfigCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}}" IsEnabled="{Binding CanSave}"/>
                 <Button x:Name="btnLoad" HorizontalAlignment="Center" Margin="20,0,0,0" Width="138" Height="27" Command="{Binding LoadDefaultConfigCommand}">
                     <ContentControl>
@@ -677,6 +677,7 @@
                         </StackPanel>
                     </ContentControl>
                 </Button>
+                <Button x:Name="btnImport" Content="Import settings" HorizontalAlignment="Left" Margin="20,0,0,0" Width="138" Height="27" ToolTip="Load the settings, hotkeys and search presets of a Config.json file. They are saved in your user folder (AppData) and loaded at every start." Command="{Binding ImportConfigCommand}"/>
                 <Button x:Name="btnClose" Content="{ext:Localization Config004_btnClose}" HorizontalAlignment="Left" Margin="20,0,0,0" Width="120" Height="27" Command="{Binding CloseConfigCommand}" CommandParameter="{Binding RelativeSource={RelativeSource AncestorType={x:Type Window}}}" />
             </StackPanel>
         </Grid>

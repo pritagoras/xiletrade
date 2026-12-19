@@ -61,7 +61,7 @@ public sealed partial class StartViewModel : ViewModelBase
         _localization = localization;
 
         viewScale = _dm.Config.Options.Scale;
-        ConfigBackup = _dm.LoadConfiguration(Strings.File.Config);
+        ConfigBackup = _dm.LoadUserConfiguration();
         Config = _dm.Json.Deserialize<ConfigData>(ConfigBackup);
 
         language = new()

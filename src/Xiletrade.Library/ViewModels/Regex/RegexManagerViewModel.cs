@@ -48,7 +48,7 @@ public sealed partial class RegexManagerViewModel : ViewModelBase
 
         viewScale = _dm.Config.Options.Scale;
         idLang = _dm.Config.Options.Language;
-        var cfg = _dm.LoadConfiguration(Strings.File.Config);
+        var cfg = _dm.LoadUserConfiguration();
         Config = _dm.Json.Deserialize<ConfigData>(cfg);
 
         foreach (var regex in Config.RegularExpressions)

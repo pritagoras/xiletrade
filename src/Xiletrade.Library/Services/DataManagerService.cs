@@ -31,7 +31,11 @@ public sealed class DataManagerService
     /// <summary>Folder of the data files, next to the application (whatever the current directory is).</summary>
     internal static string DataDirectory => Path.Combine(AppContext.BaseDirectory, "Data");
 
-    /// <summary>User configuration survives replacing or reinstalling the application.</summary>
+    /// <summary>
+    /// User configuration (settings, hotkeys, regex, search presets) : created and kept in the user folder
+    /// (%APPDATA%\Xiletrade, the folder of the session data too), never beside the application or in the repository.
+    /// It survives replacing or reinstalling the application.
+    /// </summary>
     private static string UserDataDirectory => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Xiletrade");
     private static string UserConfigPath => Path.Combine(UserDataDirectory, Strings.File.Config);
@@ -235,64 +239,143 @@ public sealed class DataManagerService
     }
 
     /// <summary>
-    /// Writes the user configuration through a temporary file, so a reader never sees a half-written file.
-    /// Not being able to persist it must not prevent the application from starting.
+    /// Writes the user configuration through a temporary file, so a reader never sees a half-written file
+    /// (a crash or a power cut while saving can not damage the settings of the user).
     /// </summary>
-    private static void TryPersistUserConfig(byte[] json)
-    {
-        string temp = UserConfigPath + "." + Environment.ProcessId + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            Directory.CreateDirectory(UserDataDirectory);
-            WriteJsonFile(temp, json);
-            File.Move(temp, UserConfigPath, overwrite: true);
-        }
-        catch (Exception)
-        {
-            try { File.Delete(temp); } catch (Exception) { }
-        }
-    }
-
-    private byte[] ReadConfigBytes()
+    /// <exception cref="IOException">The file can not be written, the previous one is left as it was.</exception>
+    private static void WriteUserConfigFile(byte[] json)
     {
         lock (ConfigFileLock)
         {
+            Directory.CreateDirectory(UserDataDirectory);
+            string temp = UserConfigPath + "." + Environment.ProcessId + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                if (File.Exists(UserConfigPath))
-                {
-                    return ReadSharedFile(UserConfigPath);
-                }
+                WriteJsonFile(temp, json);
+                File.Move(temp, UserConfigPath, overwrite: true);
             }
-            catch (IOException) { } // unreadable user file : the bundled configuration is used instead
-            catch (UnauthorizedAccessException) { }
-
-            // One-time migration from versions that stored Config.json beside the executable.
-            string path = DataDirectory;
-            string legacyPath = Path.Combine(path, Strings.File.Config);
-            byte[] configJson;
-            if (File.Exists(legacyPath))
+            catch (Exception)
             {
-                configJson = ReadSharedFile(legacyPath);
+                try { File.Delete(temp); } catch (Exception) { }
+                throw;
             }
-            else
-            {
-                if (!File.Exists(Path.Combine(path, Strings.File.DefaultConfig)))
-                {
-                    throw new FileNotFoundException(Path.Combine(path, Strings.File.DefaultConfig));
-                }
-                configJson = ReadSharedFile(Path.Combine(path, Strings.File.DefaultConfig));
-            }
-            TryPersistUserConfig(configJson);
-            return configJson;
         }
+    }
+
+    /// <summary>Not being able to persist the configuration must not prevent the application from starting.</summary>
+    private static void TryPersistUserConfig(byte[] json)
+    {
+        try { WriteUserConfigFile(json); } catch (Exception) { }
+    }
+
+    private bool TrySaveUserConfig(byte[] json, string errorTitle)
+    {
+        try
+        {
+            WriteUserConfigFile(json);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _message.Show(ex.GetFormated(), errorTitle, MessageStatus.Exclamation);
+            return false;
+        }
+    }
+
+    /// <summary>Configuration of the user folder, null : none yet (first start) or not readable now (see <paramref name="unreadable"/>).</summary>
+    private static byte[] ReadUserConfigBytes(out bool unreadable)
+    {
+        unreadable = false;
+        try
+        {
+            if (File.Exists(UserConfigPath))
+            {
+                return ReadSharedFile(UserConfigPath);
+            }
+        }
+        catch (IOException) { unreadable = true; }
+        catch (UnauthorizedAccessException) { unreadable = true; }
+        return null;
+    }
+
+    /// <summary>Configuration used when the user has none yet : the one of an old version beside the executable, else the default one.</summary>
+    private static byte[] ReadBundledConfigBytes()
+    {
+        // One-time migration from versions that stored Config.json beside the executable.
+        string path = DataDirectory;
+        string legacyPath = Path.Combine(path, Strings.File.Config);
+        if (File.Exists(legacyPath))
+        {
+            return ReadSharedFile(legacyPath);
+        }
+        string defaultPath = Path.Combine(path, Strings.File.DefaultConfig);
+        if (!File.Exists(defaultPath))
+        {
+            throw new FileNotFoundException(defaultPath);
+        }
+        return ReadSharedFile(defaultPath);
+    }
+
+    /// <summary>A configuration can be used when the application can start with it (languages, game and shortcuts known).</summary>
+    private static bool IsUsableConfig(ConfigData config)
+        => config?.Options is { } options && config.Shortcuts is not null
+        && options.Language >= 0 && options.Language < Strings.Culture.Length
+        && options.Gateway >= 0 && options.Gateway < Strings.Culture.Length
+        && options.GameVersion is 0 or 1;
+
+    /// <summary>Configuration of a json, null : it is not a usable configuration of Xiletrade.</summary>
+    private ConfigData TryReadConfig(byte[] json)
+    {
+        try
+        {
+            var config = Json.Deserialize<ConfigData>(json);
+            return IsUsableConfig(config) ? config : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A copy of a file of the user folder is kept before it is replaced (damaged file, import).</summary>
+    private static void KeepUserConfigCopy(string suffix)
+    {
+        try
+        {
+            if (File.Exists(UserConfigPath))
+            {
+                File.Copy(UserConfigPath, UserConfigPath + "." + suffix, overwrite: true);
+            }
+        }
+        catch (Exception) { }
     }
 
     private void InitConfig(int forceGameVersion)
     {
-        byte[] configJson = ReadConfigBytes();
-
-        Config = Json.Deserialize<ConfigData>(configJson);
+        ConfigData config = null;
+        lock (ConfigFileLock)
+        {
+            var userJson = ReadUserConfigBytes(out var unreadable);
+            if (userJson is not null)
+            {
+                config = TryReadConfig(userJson);
+                if (config is null)
+                {
+                    // damaged file : kept aside, the application starts with the bundled configuration
+                    KeepUserConfigCopy("damaged-" + DateTime.Now.ToString("yyyyMMdd-HHmmss"));
+                }
+            }
+            if (config is null)
+            {
+                var bundledJson = ReadBundledConfigBytes();
+                config = Json.Deserialize<ConfigData>(bundledJson);
+                if (!unreadable) // a file that can not be read now is never replaced by the bundled one
+                {
+                    TryPersistUserConfig(bundledJson);
+                }
+            }
+        }
+        Config = config;
 
         if (Config.Options.SearchFetchDetail > 80)
             Config.Options.SearchFetchDetail = 80;
@@ -307,7 +390,42 @@ public sealed class DataManagerService
         var gateway = Config.Options.Gateway;
         Strings.InitializeGameContext(isPoe2, gateway);
     }
-    
+
+    /// <summary>The configuration the application runs with, the one of the user folder (never the one beside the executable).</summary>
+    internal byte[] LoadUserConfiguration() => Json.SerializeToUtf8<ConfigData>(Config);
+
+    /// <summary>
+    /// Replaces the configuration of the user (settings, hotkeys, regex and search presets) by the one of a file :
+    /// a Config.json of Xiletrade, from this installation, an old one or another computer.
+    /// The file is saved in the user folder, the previous configuration is kept beside it (Config.json.before-import).
+    /// Nothing is changed when the file is not a usable configuration. The data must be reloaded after (<see cref="TryInit"/>).
+    /// </summary>
+    internal bool ImportConfiguration(string filePath)
+    {
+        try
+        {
+            var imported = TryReadConfig(ReadSharedFile(filePath));
+            if (imported is null)
+            {
+                _message.Show("This file is not a usable Xiletrade configuration.", "Import settings", MessageStatus.Exclamation);
+                return false;
+            }
+            imported.SearchPreset ??= new();
+
+            lock (ConfigFileLock)
+            {
+                KeepUserConfigCopy("before-import");
+                WriteUserConfigFile(Json.SerializeToUtf8<ConfigData>(imported));
+            }
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _message.Show(ex.GetFormated(), "Import settings", MessageStatus.Exclamation);
+            return false;
+        }
+    }
+
     private void InitLeague(int gateway, SourceGenerationContext context)
     {
         string langGateway = Path.Combine("Lang", Strings.Culture[gateway]);
@@ -511,8 +629,7 @@ public sealed class DataManagerService
     /// is kept by the updates of Xiletrade, its presets with it.
     /// </summary>
     internal bool SaveSearchPreset()
-        => WriteJson(UserConfigPath, Json.SerializeToUtf8<ConfigData>(Config),
-            Resources.Resources.Error007_XSaveConfig);
+        => TrySaveUserConfig(Json.SerializeToUtf8<ConfigData>(Config), Resources.Resources.Error007_XSaveConfig);
 
     private bool WriteJson(string filePath, byte[] json, string errorTitle)
     {
@@ -545,7 +662,7 @@ public sealed class DataManagerService
             // (settings, default settings, start, regex manager) keeps the presets of the user
             newConfig.SearchPreset = Config?.SearchPreset ?? newConfig.SearchPreset;
 
-            WriteJsonFile(filePath, Json.SerializeToUtf8<ConfigData>(newConfig));
+            WriteUserConfigFile(Json.SerializeToUtf8<ConfigData>(newConfig));
             Config = newConfig;
 
             return true;

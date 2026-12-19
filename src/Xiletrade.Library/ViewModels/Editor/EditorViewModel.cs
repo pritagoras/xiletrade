@@ -43,9 +43,6 @@ public sealed partial class EditorViewModel : ViewModelBase
     private AsyncObservableCollection<EditorModViewModel> duplicate = new();
 
     [ObservableProperty]
-    private string configLocation;
-
-    [ObservableProperty]
     private string parserLocation;
 
     [ObservableProperty]
@@ -74,7 +71,6 @@ public sealed partial class EditorViewModel : ViewModelBase
         string dataPath = DataManagerService.DataDirectory;
         string langPath = System.IO.Path.Combine(dataPath, "Lang", Strings.Culture[_dm.Config.Options.Language]);
 
-        configLocation = System.IO.Path.Combine(dataPath, Strings.File.Config);
         parserLocation = System.IO.Path.Combine(langPath, Strings.File.ParsingRules);
         filterLocation = System.IO.Path.Combine(langPath, Strings.File.Filters);
 
@@ -90,8 +86,8 @@ public sealed partial class EditorViewModel : ViewModelBase
 
         _dm.Config.DangerousMapMods = [.. DangerousMods.Where(x => x.Id.Length > 0 && x.Id.Contain("stat_"))];
         _dm.Config.RareItemMods = [.. RareMods.Where(x => x.Id.Length > 0 && x.Id.Contain("stat_"))];
-        fileToSave = _dm.Json.SerializeToUtf8<ConfigData>(_dm.Config);
-        await _dm.SaveFileAsync(fileToSave, ConfigLocation);
+        // saved in the user folder with the rest of the configuration, never beside the executable
+        _dm.SaveConfiguration(_dm.Json.SerializeToUtf8<ConfigData>(_dm.Config));
     }
 
     [RelayCommand]

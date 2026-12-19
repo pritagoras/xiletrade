@@ -63,7 +63,7 @@ public sealed partial class ConfigViewModel : ViewModelBase
         _ninja = ninja;
         _net = net;
 
-        ConfigBackup = _dm.LoadConfiguration(Strings.File.Config); //parentWindow
+        ConfigBackup = _dm.LoadUserConfiguration(); // the configuration of the user, not the one beside the executable
         Config = _dm.Json.Deserialize<ConfigData>(ConfigBackup);
 
         Initialize(true);
@@ -104,6 +104,54 @@ public sealed partial class ConfigViewModel : ViewModelBase
             hk.IsInConflict = false;
         }
         CanSave = true;
+    }
+
+    // Settings, hotkeys, regex and search presets of a file (a Config.json of Xiletrade, e.g. of an old installation
+    // or another computer) : saved in the user folder, where the application always reads them.
+    [RelayCommand]
+    private async Task ImportConfig(object commandParameter)
+    {
+        const string caption = "Import settings";
+        var path = await _view.ShowOpenFileViewAsync(caption, "Xiletrade settings", "json");
+        if (path is null)
+        {
+            return;
+        }
+        if (!_message.ShowResult("The settings, hotkeys, regex and search presets of this file will replace the current ones.\n"
+            + "The current ones are kept beside them (Config.json.before-import).\n\nContinue ?",
+            caption, MessageStatus.Warning, yesNo: true))
+        {
+            return;
+        }
+
+        var gameOld = _dm.Config.Options.GameVersion;
+        _input.DisableHotkeys();
+        var imported = _dm.ImportConfiguration(path);
+        if (imported)
+        {
+            _dm.TryInit(); // data reloaded with the language and the game of the file
+        }
+        _input.EnableHotkeys();
+        if (!imported)
+        {
+            return;
+        }
+
+        Thread.CurrentThread.CurrentUICulture = new CultureInfo(Strings.Culture[_dm.Config.Options.Language]);
+        _net.InitTradeClient(_dm.Config.Options.TimeoutTradeApi);
+        if (_dm.Config.Options.GameVersion != gameOld)
+        {
+            _ = _ninja.InitLeaguesAsync();
+        }
+
+        // the form shows the settings imported
+        ConfigBackup = _dm.LoadUserConfiguration();
+        Config = _dm.Json.Deserialize<ConfigData>(ConfigBackup);
+        Initialize(true);
+        CanSave = true;
+
+        _message.Show("Settings imported. They are saved in your user folder and loaded at every start.",
+            caption, MessageStatus.Information);
     }
 
     [RelayCommand]

@@ -348,3 +348,8 @@ MigrationBackup/
 
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
+
+# Xiletrade user configuration lives in %APPDATA%\Xiletrade, never in the repository
+Config.json.before-import
+Config.json.damaged-*
+XiletradeSearchPresets.json
