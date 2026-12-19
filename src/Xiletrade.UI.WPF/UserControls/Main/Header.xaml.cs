@@ -11,5 +11,6 @@ namespace Xiletrade.UI.WPF.UserControls.Main
         {
             InitializeComponent();
         }
+
     }
 }

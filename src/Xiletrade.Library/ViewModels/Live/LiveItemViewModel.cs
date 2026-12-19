@@ -25,6 +25,12 @@ public sealed partial class LiveItemViewModel : ViewModelBase
     private SaleItem _saleItem;
     private string _priceText;
 
+    /// <summary>Account of the seller.</summary>
+    public string Account { get; }
+
+    /// <summary>Page of its live search.</summary>
+    public string SearchPage => _referer;
+
     /// <summary>Id of the listing, also id of the toast.</summary>
     public string Id { get; }
 
@@ -76,6 +82,7 @@ public sealed partial class LiveItemViewModel : ViewModelBase
 
         var item = info.Item;
         Id = info.Id;
+        Account = info.Listing?.Account?.Name;
         _dm = dm;
         _item = item;
         Rarity = new(item);

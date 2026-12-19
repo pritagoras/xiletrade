@@ -145,7 +145,7 @@ internal sealed class JsonDataTwoFactory : JsonDataFactoryBase<JsonDataTwo>
         var rarityEn = GetEnglishRarity(xItem.Rarity);
         var isRarity = rarityEn.Length > 0 && rarityEn is not Strings.Word.any;
 
-        var category = item.Flag.GetItemCategoryApi(item.IsPoe2);
+        var category = item.Flag.GetItemCategoryApi();
         var isCategory = category.Length > 0;
 
         if (!(isRarity || isCategory || xItem.Quality.Enable || (xItem.Lvl.Enable && !item.Flag.Gem.IsGem)))
@@ -355,6 +355,8 @@ internal sealed class JsonDataTwoFactory : JsonDataFactoryBase<JsonDataTwo>
         return misc;
     }
 
+    private const string DefaultPriceOption = "exalted";
+
     private static TradeTwo GetTradeFilters(XiletradeItem xItem, int searchConfig, bool useSaleType = false)
     {
         TradeTwo trade = new()
@@ -385,6 +387,9 @@ internal sealed class JsonDataTwoFactory : JsonDataFactoryBase<JsonDataTwo>
             trade.Disabled = false;
             trade.Filters.Price.Min = xItem.Price.Min;
             trade.Filters.Price.Max = xItem.Price.Max;
+            // all currencies mode (no option) : like the official trade site, always send an option so GGG
+            // converts the equivalence between currencies, the fallback currency is exalted
+            trade.Filters.Price.Option ??= DefaultPriceOption;
         }
         //TODO: Query.Filters.Trade.Filters.Collapse
         return trade.Disabled ? null : trade;

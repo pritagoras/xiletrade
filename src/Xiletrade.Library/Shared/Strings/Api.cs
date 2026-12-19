@@ -6,25 +6,40 @@ public static partial class Strings
     {
         internal const string League = "https://api.pathofexile.com/league?realm=pc?type=main";
 
-        internal static string NinjaLeague { get => IsPoe2 ? _ninjaLeague2 : _ninjaLeague1; }
-        internal static string NinjaItem { get => IsPoe2 ? _ninjaItem2 : _ninjaItem1; }
-        internal static string NinjaExchangeOverview { get => IsPoe2 ? _ninjaExchangeOverview2 : _ninjaExchangeOverview1; }
-        internal static string NinjaExchangeDetails { get => IsPoe2 ? _ninjaExchangeDetails2 : _ninjaExchangeDetails1; }
-        internal static string CurrencyExchange { get => IsPoe2 ? _currencyExchange2 : _currencyExchange1; }
+        internal static string NinjaLeague { get => GetNinjaLeague(IsPoe2); }
+        internal static string NinjaItem { get => GetNinjaItem(IsPoe2); }
+        internal static string NinjaExchangeOverview { get => GetNinjaExchangeOverview(IsPoe2); }
+        internal static string NinjaExchangeDetails { get => GetNinjaExchangeDetails(IsPoe2); }
+        internal static string CurrencyExchange { get => GetCurrencyExchange(IsPoe2); }
 
-        internal static string Trade { get => IsPoe2 ? _trade2[Gateway] : _trade1[Gateway]; }
-        internal static string Fetch { get => IsPoe2 ? _fetch2[Gateway] : _fetch1[Gateway]; }
-        internal static string Exchange { get => IsPoe2 ? _exchange2[Gateway] : _exchange1[Gateway]; }
-        internal static string Whisper { get => IsPoe2 ? _whisper2[Gateway] : _whisper1[Gateway]; }
+        internal static string Trade { get => GetTrade(Gateway, IsPoe2); }
+        internal static string Fetch { get => GetFetch(Gateway, IsPoe2); }
+        internal static string Exchange { get => GetExchange(Gateway, IsPoe2); }
+        internal static string Whisper { get => GetWhisper(Gateway, IsPoe2); }
+
+        // Explicit game/gateway selectors keep route selection testable without mutating global game state.
+        internal static string GetNinjaLeague(bool poe2) => poe2 ? _ninjaLeague2 : _ninjaLeague1;
+        internal static string GetNinjaItem(bool poe2) => poe2 ? _ninjaItem2 : _ninjaItem1;
+        internal static string GetNinjaExchangeOverview(bool poe2) => poe2 ? _ninjaExchangeOverview2 : _ninjaExchangeOverview1;
+        internal static string GetNinjaExchangeDetails(bool poe2) => poe2 ? _ninjaExchangeDetails2 : _ninjaExchangeDetails1;
+        internal static string GetCurrencyExchange(bool poe2) => poe2 ? _currencyExchange2 : _currencyExchange1;
+        internal static string GetTrade(int gateway, bool poe2) => (poe2 ? _trade2 : _trade1)[gateway];
+        internal static string GetFetch(int gateway, bool poe2) => (poe2 ? _fetch2 : _fetch1)[gateway];
+        internal static string GetExchange(int gateway, bool poe2) => (poe2 ? _exchange2 : _exchange1)[gateway];
+        internal static string GetWhisper(int gateway, bool poe2) => (poe2 ? _whisper2 : _whisper1)[gateway];
+        internal static string GetLive(int gateway, bool poe2)
+            => string.Concat(GetTrade(gateway, poe2).Replace("https://", "wss://").Replace("/search/", "/live/"), poe2 ? "poe2/" : string.Empty);
+        internal static string GetSearchPage(string league, string searchId, bool poe2, int gateway)
+            => string.Concat(GetTrade(gateway, poe2).Replace("/api/", "/"), poe2 ? "poe2/" : string.Empty, league, "/", searchId);
 
         /// <summary>Page of a search on the trade site : trade/search/{league}/{id}, trade2/search/poe2/{league}/{id}.</summary>
         /// <remarks>Referer of the requests made from this page (hideout tokens are checked with it).</remarks>
         internal static string GetSearchPage(string league, string searchId)
-            => string.Concat(Trade.Replace("/api/", "/"), IsPoe2 ? "poe2/" : string.Empty, league, "/", searchId);
+            => GetSearchPage(league, searchId, IsPoe2, Gateway);
 
         /// <summary>Websocket of the live searches : same server as the search, the league and the search id are added.</summary>
         /// <remarks>Same paths as the trade site : api/trade/live/{league}/{id}, api/trade2/live/poe2/{league}/{id}.</remarks>
-        internal static string Live => string.Concat(Trade.Replace("https://", "wss://").Replace("/search/", "/live/"), IsPoe2 ? "poe2/" : string.Empty);
+        internal static string Live => GetLive(Gateway, IsPoe2);
 
         internal static string GetUpdate(int idxLang) => GetUpdate(idxLang, IsPoe2);
 

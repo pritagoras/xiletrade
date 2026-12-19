@@ -1,6 +1,7 @@
 ﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Xiletrade.Library.Models.Application.LiveSearch;
 using Xiletrade.Library.Models.Poe.Domain;
@@ -28,8 +29,20 @@ public sealed partial class LiveTabViewModel : ViewModelBase
     /// <summary>Number of its live search, from 1 to the maximum.</summary>
     public int Number { get; }
 
-    /// <summary>"Live" and its number, as on its toasts.</summary>
-    public string Header { get; }
+    /// <summary>Tabs of all the live searches, to switch between them.</summary>
+    public IReadOnlyList<LiveTabViewModel> Siblings { get; internal set; }
+
+    /// <summary>The live searches share one place in the tabs of the view : this one is displayed there.</summary>
+    [ObservableProperty]
+    private bool isInStrip;
+
+    /// <summary>Header of that place, with the count of live searches when there are several.</summary>
+    [ObservableProperty]
+    private string header;
+
+    /// <summary>Number and name, on its button to switch to it.</summary>
+    [ObservableProperty]
+    private string chipText;
 
     /// <summary>Its live search is listening : the tab is displayed.</summary>
     [ObservableProperty]
@@ -43,14 +56,23 @@ public sealed partial class LiveTabViewModel : ViewModelBase
     private string label;
 
     [ObservableProperty]
+    private string searchDetails = LiveSearchDetails.Unavailable;
+
+    [ObservableProperty]
     private bool isPaused;
+
+    [ObservableProperty]
+    private bool isSavePresetOpen;
+
+    [ObservableProperty]
+    private string presetName = string.Empty;
 
     /// <summary>Last results, newest first.</summary>
     [ObservableProperty]
     private AsyncObservableCollection<ResultListItemViewModel> results;
 
     /// <summary>Page of the live search on the trade site, null while it is not listening.</summary>
-    internal string Url { get; private set; }
+    public string Url { get; private set; }
 
     /// <param name="restore">Criteria given back to the custom search.</param>
     internal LiveTabViewModel(LiveSearchService live, int number, Action<LiveSearchCriteria> restore)
@@ -58,8 +80,11 @@ public sealed partial class LiveTabViewModel : ViewModelBase
         _live = live;
         _restore = restore;
         Number = number;
-        Header = string.Concat(Resources.Resources.Main297_Live, " ", number.ToString());
+        header = Resources.Resources.Main297_Live;
     }
+
+    [RelayCommand]
+    private void Select(object commandParameter) => IsSelected = true;
 
     /// <param name="info">Its live search, null : not listening.</param>
     internal void Update(LiveSearchInfo info)
@@ -67,6 +92,14 @@ public sealed partial class LiveTabViewModel : ViewModelBase
         _criteria = info?.Criteria;
         Url = info?.Url;
         Label = info?.Label;
+        ChipText = info is null ? null : string.Concat(Number.ToString(), " · ", info.Label);
+        if (info is not null && string.IsNullOrWhiteSpace(PresetName))
+        {
+            var title = info.SearchDetails?.Split('\n', 2)[0];
+            PresetName = string.IsNullOrWhiteSpace(title) || title is "Sin detalle" or "Búsqueda"
+                ? info.Label : title;
+        }
+        SearchDetails = info?.SearchDetails ?? LiveSearchDetails.Unavailable;
         IsPaused = info?.IsPaused ?? false;
         Results = info?.History;
         IsActive = info is not null;
@@ -77,6 +110,16 @@ public sealed partial class LiveTabViewModel : ViewModelBase
 
     [RelayCommand]
     private void Stop(object commandParameter) => _live.Stop(Number);
+
+    [RelayCommand]
+    private void SavePreset(object commandParameter)
+    {
+        if (_live.SavePreset(Number, PresetName))
+        {
+            IsSavePresetOpen = false;
+            PresetName = string.Empty;
+        }
+    }
 
     [RelayCommand]
     private void Restore(object commandParameter)

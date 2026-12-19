@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
              xmlns:t="clr-namespace:Xiletrade.Library.ViewModels.Main;assembly=Xiletrade.Library"
+             xmlns:util="clr-namespace:Xiletrade.UI.WPF.Util"
              xmlns:ext="clr-namespace:Xiletrade.UI.WPF.Util.Extensions"
              xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
              xmlns:helper="clr-namespace:Xiletrade.UI.WPF.Util.Helper"
@@ -158,7 +159,7 @@
                             <TextBlock Margin="0,-1,0,0" FontSize="14" d:Text="20" Text="{Binding Info.QualityOrCount}" Style="{StaticResource SaleInfoText}" Grid.Row="0" Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             <TextBlock Margin="0,-1,0,0" FontSize="14" d:Text="5" Text="{Binding Info.Age}" Style="{StaticResource SaleInfoText}" Grid.Row="0" Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                             <TextBlock Margin="8,-1,0,0" FontSize="14" d:Text="days" Text="{Binding Info.AgeLabel}" Style="{StaticResource SaleInfoText}" Grid.Row="0" Grid.Column="6" HorizontalAlignment="Left" VerticalAlignment="Center"/>
-                            <TextBlock Margin="0,-1,0,1" FontSize="14" d:Text="Samathor" Text="{Binding Info.Account}" Style="{StaticResource SaleInfoText}" Grid.Row="0" Grid.Column="7" HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                            <TextBlock Margin="0,-1,0,1" FontSize="14" d:Text="Samathor" Text="{Binding Info.Account}" util:SellerLink.Account="{Binding Info.Account}" Background="Transparent" Style="{StaticResource SaleInfoText}" Grid.Row="0" Grid.Column="7" HorizontalAlignment="Left" VerticalAlignment="Center"/>
                         </Grid>
                     </Border>
                 </DataTemplate>
