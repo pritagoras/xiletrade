@@ -106,7 +106,14 @@ public sealed partial class TabViewModel : ViewModelBase
         Lives = new LiveTabViewModel[LiveSearchService.MaxSessions];
         for (int i = 0; i < Lives.Length; i++)
         {
-            Lives[i] = new(live, i + 1, RestoreLive);
+            Lives[i] = new(live, i + 1, RestoreLive) { Siblings = Lives };
+            Lives[i].PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName is nameof(LiveTabViewModel.IsSelected) or nameof(LiveTabViewModel.IsActive))
+                {
+                    UpdateLiveStrip();
+                }
+            };
         }
         if (useCustomOrBulk)
         {
@@ -171,6 +178,33 @@ public sealed partial class TabViewModel : ViewModelBase
                 tab.IsSelected = false;
                 CustomSearchSelected = true;
             }
+        }
+    }
+
+    // one place in the tabs for all the live searches : of the one selected, otherwise of the first one listening
+    private void UpdateLiveStrip()
+    {
+        LiveTabViewModel shown = null;
+        var count = 0;
+        foreach (var tab in Lives)
+        {
+            if (!tab.IsActive)
+            {
+                continue;
+            }
+            count++;
+            if (shown is null || (tab.IsSelected && !shown.IsSelected))
+            {
+                shown = tab;
+            }
+        }
+        var header = count > 1
+            ? string.Concat(Resources.Resources.Main297_Live, " (", count.ToString(), ")")
+            : Resources.Resources.Main297_Live;
+        foreach (var tab in Lives)
+        {
+            tab.Header = header;
+            tab.IsInStrip = ReferenceEquals(tab, shown);
         }
     }
 

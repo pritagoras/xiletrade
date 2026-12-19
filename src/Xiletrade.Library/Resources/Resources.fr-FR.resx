@@ -1597,6 +1597,9 @@ Onglet Général : cochez « Dev », puis Manager &gt; Authentication.</value>
   <data name="ItemClass_bucklers" xml:space="preserve">
     <value>Bocles</value>
   </data>
+  <data name="ItemClass_targes" xml:space="preserve">
+    <value>Targes</value>
+  </data>
   <data name="ItemClass_spears" xml:space="preserve">
     <value>Lances</value>
   </data>
@@ -1704,6 +1707,9 @@ Onglet Général : cochez « Dev », puis Manager &gt; Authentication.</value>
   </data>
   <data name="ItemClass_viscera" xml:space="preserve">
     <value>Viscères</value>
+  </data>
+  <data name="ItemClass_coin" xml:space="preserve">
+    <value>Pièce</value>
   </data>
   <data name="Main001_PriceSelect" xml:space="preserve">
     <value>Sélectionnez les monnaies :
@@ -2667,6 +2673,12 @@ Aucune vente ne sera ignorée.</value>
   </data>
   <data name="Main322_GemLevel" xml:space="preserve">
     <value>Niveau de gemme</value>
+  </data>
+  <data name="Main323_btnSearchNew" xml:space="preserve">
+    <value>Nouveau</value>
+  </data>
+  <data name="Main324_btnSearchNewTip" xml:space="preserve">
+    <value>Expérimental : ouvre la recherche sur le nouveau site de trade PoE2 (pathofexile2.com).</value>
   </data>
   <data name="Start001_lblWelcome" xml:space="preserve">
     <value>Bienvenue sur Xiletrade</value>

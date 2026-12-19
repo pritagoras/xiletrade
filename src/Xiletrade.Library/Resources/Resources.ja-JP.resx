@@ -1912,6 +1912,9 @@ General tab: check "Dev", then Manager &gt; Authentication.</comment>
   <data name="ItemClass_bucklers" xml:space="preserve">
     <value>バックラー</value>
   </data>
+  <data name="ItemClass_targes" xml:space="preserve">
+    <value>タージ</value>
+  </data>
   <data name="ItemClass_spears" xml:space="preserve">
     <value>槍</value>
   </data>
@@ -2019,6 +2022,9 @@ General tab: check "Dev", then Manager &gt; Authentication.</comment>
   </data>
   <data name="ItemClass_viscera" xml:space="preserve">
     <value>臓器</value>
+  </data>
+  <data name="ItemClass_coin" xml:space="preserve">
+    <value>コイン</value>
   </data>
   <data name="Main001_PriceSelect" xml:space="preserve">
     <value>通貨を選択:
@@ -3200,6 +3206,12 @@ A second click to load or unload all values.</comment>
   <data name="Main322_GemLevel" xml:space="preserve">
     <value>ジェムレベル</value>
     <comment>Gem Level</comment>
+  </data>
+  <data name="Main323_btnSearchNew" xml:space="preserve">
+    <value>新</value>
+  </data>
+  <data name="Main324_btnSearchNewTip" xml:space="preserve">
+    <value>実験的：新しいPoE2トレードサイト (pathofexile2.com) で検索を開きます。</value>
   </data>
   <data name="Start001_lblWelcome" xml:space="preserve">
     <value>Xiletradeへようこそ</value>

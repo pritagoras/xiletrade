@@ -1596,6 +1596,9 @@ Reiter Allgemein: „Dev“ ankreuzen, dann Manager &gt; Authentication.</value>
   <data name="ItemClass_bucklers" xml:space="preserve">
     <value>Faustschild</value>
   </data>
+  <data name="ItemClass_targes" xml:space="preserve">
+    <value>Tartschen</value>
+  </data>
   <data name="ItemClass_spears" xml:space="preserve">
     <value>Speere</value>
   </data>
@@ -1703,6 +1706,9 @@ Reiter Allgemein: „Dev“ ankreuzen, dann Manager &gt; Authentication.</value>
   </data>
   <data name="ItemClass_viscera" xml:space="preserve">
     <value>Körperteile</value>
+  </data>
+  <data name="ItemClass_coin" xml:space="preserve">
+    <value>Münze</value>
   </data>
   <data name="Main001_PriceSelect" xml:space="preserve">
     <value>Währungen auswählen:
@@ -2666,6 +2672,12 @@ Es werden keine Verkäufe ignoriert.</value>
   </data>
   <data name="Main322_GemLevel" xml:space="preserve">
     <value>Gemmenstufe</value>
+  </data>
+  <data name="Main323_btnSearchNew" xml:space="preserve">
+    <value>Neu</value>
+  </data>
+  <data name="Main324_btnSearchNewTip" xml:space="preserve">
+    <value>Experimentell: Öffnet die Suche auf der neuen PoE2-Handelsseite (pathofexile2.com).</value>
   </data>
   <data name="Start001_lblWelcome" xml:space="preserve">
     <value>Willkommen bei Xiletrade</value>

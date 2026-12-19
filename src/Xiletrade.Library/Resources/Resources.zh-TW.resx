@@ -1670,6 +1670,9 @@
   <data name="ItemClass_bucklers" xml:space="preserve">
     <value>輕盾</value>
   </data>
+  <data name="ItemClass_targes" xml:space="preserve">
+    <value>圓盾</value>
+  </data>
   <data name="ItemClass_spears" xml:space="preserve">
     <value>長鋒</value>
   </data>
@@ -1778,6 +1781,9 @@
   </data>
   <data name="ItemClass_viscera" xml:space="preserve">
     <value>臟器</value>
+  </data>
+  <data name="ItemClass_coin" xml:space="preserve">
+    <value>硬幣</value>
   </data>
   <data name="Main001_PriceSelect" xml:space="preserve">
     <value>選擇貨幣：
@@ -2745,6 +2751,12 @@
   </data>
   <data name="Main322_GemLevel" xml:space="preserve">
     <value>寶石等級</value>
+  </data>
+  <data name="Main323_btnSearchNew" xml:space="preserve">
+    <value>新</value>
+  </data>
+  <data name="Main324_btnSearchNewTip" xml:space="preserve">
+    <value>實驗性：在新的 PoE2 交易網站 (pathofexile2.com) 開啟搜尋。</value>
   </data>
   <data name="Start001_lblWelcome" xml:space="preserve">
     <value>歡迎來到Xiletrade</value>

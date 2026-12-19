@@ -135,6 +135,7 @@ namespace Xiletrade.Library.Models.Serialization.SourceGeneration;
 [JsonSerializable(typeof(DustLevel))]
 [JsonSerializable(typeof(OAuthToken))]
 [JsonSerializable(typeof(SearchPresetData))]
+[JsonSerializable(typeof(LiveSearchPreset))]
 [JsonSerializable(typeof(CustomSearchPreset))]
 [JsonSerializable(typeof(CustomSearchPresetStat))]
 [JsonSerializable(typeof(CustomSearchPresetFilter))]

@@ -4592,6 +4592,15 @@ namespace Xiletrade.Library.Resources {
         }
 		
 		/// <summary>
+        ///   Localized string similar to => Targes.
+        /// </summary>
+        public static string ItemClass_targes {
+            get {
+                return ResourceManager.GetString("ItemClass_targes", resourceCulture);
+            }
+        }
+		
+		/// <summary>
         ///   Localized string similar to => Spears.
         /// </summary>
         public static string ItemClass_spears {
@@ -4912,6 +4921,15 @@ namespace Xiletrade.Library.Resources {
         public static string ItemClass_viscera {
             get {
                 return ResourceManager.GetString("ItemClass_viscera", resourceCulture);
+            }
+        }
+		
+		/// <summary>
+        ///   Localized string similar to => Coin.
+        /// </summary>
+        public static string ItemClass_coin {
+            get {
+                return ResourceManager.GetString("ItemClass_coin", resourceCulture);
             }
         }
 		
@@ -7932,6 +7950,24 @@ namespace Xiletrade.Library.Resources {
         public static string Main322_GemLevel {
             get {
                 return ResourceManager.GetString("Main322_GemLevel", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Localized string similar to => New.
+        /// </summary>
+        public static string Main323_btnSearchNew {
+            get {
+                return ResourceManager.GetString("Main323_btnSearchNew", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Localized string similar to => Experimental : open the search on the new PoE2 trade website (pathofexile2.com).
+        /// </summary>
+        public static string Main324_btnSearchNewTip {
+            get {
+                return ResourceManager.GetString("Main324_btnSearchNewTip", resourceCulture);
             }
         }
 

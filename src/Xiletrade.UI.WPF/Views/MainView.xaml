@@ -157,33 +157,67 @@
                         </TabItem.Style>
                         <uc:Search/>
                     </TabItem>
-                    <!-- TODO: make dynamic tabs -->
-                    <!-- Live search 1 : its tab while it is listening (custom search) -->
+                    <!-- Live searches : one TabItem each (LiveSearchService.MaxSessions), only one displayed in the strip,
+                         the others are reached with the buttons at the top of LiveTab -->
                     <TabItem Header="{Binding Form.Tab.Lives[0].Header}" IsSelected="{Binding Form.Tab.Lives[0].IsSelected}"
-                             Visibility="{Binding Form.Tab.Lives[0].IsActive, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
+                             Visibility="{Binding Form.Tab.Lives[0].IsInStrip, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
                              IsEnabled="{Binding Path=Form.Freeze, Converter={StaticResource inverseBooleanConverter}}">
                         <uc:LiveTab DataContext="{Binding Form.Tab.Lives[0]}"/>
                     </TabItem>
-
-                    <!-- Live search 2 : its tab while it is listening (custom search) -->
                     <TabItem Header="{Binding Form.Tab.Lives[1].Header}" IsSelected="{Binding Form.Tab.Lives[1].IsSelected}"
-                             Visibility="{Binding Form.Tab.Lives[1].IsActive, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
+                             Visibility="{Binding Form.Tab.Lives[1].IsInStrip, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
                              IsEnabled="{Binding Path=Form.Freeze, Converter={StaticResource inverseBooleanConverter}}">
                         <uc:LiveTab DataContext="{Binding Form.Tab.Lives[1]}"/>
                     </TabItem>
-
-                    <!-- Live search 3 : its tab while it is listening (custom search) -->
                     <TabItem Header="{Binding Form.Tab.Lives[2].Header}" IsSelected="{Binding Form.Tab.Lives[2].IsSelected}"
-                             Visibility="{Binding Form.Tab.Lives[2].IsActive, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
+                             Visibility="{Binding Form.Tab.Lives[2].IsInStrip, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
                              IsEnabled="{Binding Path=Form.Freeze, Converter={StaticResource inverseBooleanConverter}}">
                         <uc:LiveTab DataContext="{Binding Form.Tab.Lives[2]}"/>
                     </TabItem>
-
-                    <!-- Live search 4 : its tab while it is listening (custom search) -->
                     <TabItem Header="{Binding Form.Tab.Lives[3].Header}" IsSelected="{Binding Form.Tab.Lives[3].IsSelected}"
-                             Visibility="{Binding Form.Tab.Lives[3].IsActive, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
+                             Visibility="{Binding Form.Tab.Lives[3].IsInStrip, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
                              IsEnabled="{Binding Path=Form.Freeze, Converter={StaticResource inverseBooleanConverter}}">
                         <uc:LiveTab DataContext="{Binding Form.Tab.Lives[3]}"/>
+                    </TabItem>
+                    <TabItem Header="{Binding Form.Tab.Lives[4].Header}" IsSelected="{Binding Form.Tab.Lives[4].IsSelected}"
+                             Visibility="{Binding Form.Tab.Lives[4].IsInStrip, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
+                             IsEnabled="{Binding Path=Form.Freeze, Converter={StaticResource inverseBooleanConverter}}">
+                        <uc:LiveTab DataContext="{Binding Form.Tab.Lives[4]}"/>
+                    </TabItem>
+                    <TabItem Header="{Binding Form.Tab.Lives[5].Header}" IsSelected="{Binding Form.Tab.Lives[5].IsSelected}"
+                             Visibility="{Binding Form.Tab.Lives[5].IsInStrip, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
+                             IsEnabled="{Binding Path=Form.Freeze, Converter={StaticResource inverseBooleanConverter}}">
+                        <uc:LiveTab DataContext="{Binding Form.Tab.Lives[5]}"/>
+                    </TabItem>
+                    <TabItem Header="{Binding Form.Tab.Lives[6].Header}" IsSelected="{Binding Form.Tab.Lives[6].IsSelected}"
+                             Visibility="{Binding Form.Tab.Lives[6].IsInStrip, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
+                             IsEnabled="{Binding Path=Form.Freeze, Converter={StaticResource inverseBooleanConverter}}">
+                        <uc:LiveTab DataContext="{Binding Form.Tab.Lives[6]}"/>
+                    </TabItem>
+                    <TabItem Header="{Binding Form.Tab.Lives[7].Header}" IsSelected="{Binding Form.Tab.Lives[7].IsSelected}"
+                             Visibility="{Binding Form.Tab.Lives[7].IsInStrip, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
+                             IsEnabled="{Binding Path=Form.Freeze, Converter={StaticResource inverseBooleanConverter}}">
+                        <uc:LiveTab DataContext="{Binding Form.Tab.Lives[7]}"/>
+                    </TabItem>
+                    <TabItem Header="{Binding Form.Tab.Lives[8].Header}" IsSelected="{Binding Form.Tab.Lives[8].IsSelected}"
+                             Visibility="{Binding Form.Tab.Lives[8].IsInStrip, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
+                             IsEnabled="{Binding Path=Form.Freeze, Converter={StaticResource inverseBooleanConverter}}">
+                        <uc:LiveTab DataContext="{Binding Form.Tab.Lives[8]}"/>
+                    </TabItem>
+                    <TabItem Header="{Binding Form.Tab.Lives[9].Header}" IsSelected="{Binding Form.Tab.Lives[9].IsSelected}"
+                             Visibility="{Binding Form.Tab.Lives[9].IsInStrip, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
+                             IsEnabled="{Binding Path=Form.Freeze, Converter={StaticResource inverseBooleanConverter}}">
+                        <uc:LiveTab DataContext="{Binding Form.Tab.Lives[9]}"/>
+                    </TabItem>
+                    <TabItem Header="{Binding Form.Tab.Lives[10].Header}" IsSelected="{Binding Form.Tab.Lives[10].IsSelected}"
+                             Visibility="{Binding Form.Tab.Lives[10].IsInStrip, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
+                             IsEnabled="{Binding Path=Form.Freeze, Converter={StaticResource inverseBooleanConverter}}">
+                        <uc:LiveTab DataContext="{Binding Form.Tab.Lives[10]}"/>
+                    </TabItem>
+                    <TabItem Header="{Binding Form.Tab.Lives[11].Header}" IsSelected="{Binding Form.Tab.Lives[11].IsSelected}"
+                             Visibility="{Binding Form.Tab.Lives[11].IsInStrip, Converter={StaticResource bool2VisibilityConverter}, FallbackValue=Collapsed}"
+                             IsEnabled="{Binding Path=Form.Freeze, Converter={StaticResource inverseBooleanConverter}}">
+                        <uc:LiveTab DataContext="{Binding Form.Tab.Lives[11]}"/>
                     </TabItem>
 
                     <!-- Bulk Tab -->
