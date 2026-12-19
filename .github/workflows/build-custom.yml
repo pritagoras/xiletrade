@@ -2,7 +2,7 @@ name: Build personal
 
 on:
   push:
-    branches: [link-y-vendedor, feature/live-search-manager, feature/poe1-integration-parity, integration/upstream-1.16.5-poe1-poe2]
+    branches: [link-y-vendedor, feature/live-search-manager, feature/poe1-integration-parity, integration/upstream-1.16.5-poe1-poe2, feature/config-en-appdata]
   pull_request:
     branches: [master, link-y-vendedor, feature/poe1-integration-parity]
   workflow_dispatch:
